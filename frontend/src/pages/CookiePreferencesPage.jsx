@@ -1,3 +1,4 @@
+import { readPreferences, savePreferences, essential, optional } from '../services/preferences';
 import React, { useState, useEffect, useRef } from 'react';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
@@ -7,19 +8,8 @@ import { Cookie, ShieldCheck, Check, AlertCircle, Save } from 'lucide-react';
 import gsap from 'gsap';
 
 export default function CookiePreferencesPage() {
-  const [preferences, setPreferences] = useState(() => {
-    try {
-      const saved = localStorage.getItem('careerpilot_cookie_prefs');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {
-      necessary: true,
-      analytics: true,
-      functional: true,
-      marketing: false,
-    };
-  });
-
+  const [preferences, setPreferences] = useState(readPreferences);
+  const [saveError, setSaveError] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const containerRef = useRef(null);
 
@@ -36,30 +26,19 @@ export default function CookiePreferencesPage() {
 
   const handleToggle = (category) => {
     if (category === 'necessary') return; // strictly locked
+    setSavedSuccess(false);
     setPreferences((prev) => ({ ...prev, [category]: !prev[category] }));
   };
 
-  const handleSave = () => {
-    localStorage.setItem('careerpilot_cookie_prefs', JSON.stringify(preferences));
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
-
-  const handleAcceptAll = () => {
-    const all = { necessary: true, analytics: true, functional: true, marketing: true };
-    setPreferences(all);
-    localStorage.setItem('careerpilot_cookie_prefs', JSON.stringify(all));
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
-
-  const handleRejectOptional = () => {
-    const minimal = { necessary: true, analytics: false, functional: false, marketing: false };
-    setPreferences(minimal);
-    localStorage.setItem('careerpilot_cookie_prefs', JSON.stringify(minimal));
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
+  function persist(value) {
+    const saved = savePreferences(value);
+    setSaveError(!saved);
+    setSavedSuccess(saved);
+    if (saved) setPreferences(value);
+  }
+  const handleSave = () => persist(preferences);
+  const handleAcceptAll = () => persist(optional);
+  const handleRejectOptional = () => persist(essential);
 
   const categories = [
     {
@@ -81,14 +60,14 @@ export default function CookiePreferencesPage() {
       name: 'Curriculum Analytics & Latency Telemetry',
       locked: false,
       description:
-        'Collects anonymous timing metrics on how long the 4-agent pipeline takes to compile recommendations, helping us optimize throughput.',
+        'Allow optional performance metrics.',
     },
     {
       id: 'marketing',
       name: 'Outreach & Institution Communications',
       locked: false,
       description:
-        'Controls notifications regarding verified scholarship application windows and NIRF accreditation updates.',
+        'Allow optional outreach about scholarship and college updates.',
     },
   ];
 
@@ -107,11 +86,12 @@ export default function CookiePreferencesPage() {
             Cookie & Local Storage Preferences
           </h1>
           <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-            We believe educational counseling platforms should be transparent. Manage which categories of cookies and local storage tokens CareerPilot uses during your advisory sessions.
+            We believe educational counseling platforms should be transparent. These choices are stored on this browser. Optional analytics and outreach services are currently inactive.
           </p>
         </div>
 
         {/* Success Alert */}
+        {saveError && <p role="alert">Could not save. Check browser storage permissions.</p>}
         {savedSuccess && (
           <div className="mb-8 p-4 rounded-xl bg-accent-light border border-accent/30 text-accent flex items-center gap-3 text-xs font-mono animate-fade-in">
             <Check className="w-4 h-4 stroke-[2.5]" />

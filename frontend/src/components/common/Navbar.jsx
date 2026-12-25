@@ -560,7 +560,7 @@ export default function Navbar() {
       <ConfirmationModal
         isOpen={logoutModalOpen}
         title="Sign Out of Session"
-        message="Are you sure you want to end this counseling session? Your saved assessments and verified dossiers will remain accessible upon your next sign in."
+        message="Are you sure you want to end this counseling session? Your saved assessments and reports will remain accessible upon your next sign in."
         confirmLabel="Sign Out"
         onConfirm={confirmLogout}
         onCancel={() => setLogoutModalOpen(false)}

@@ -32,54 +32,54 @@ import gsap from 'gsap';
 import { api } from '../services/api';
 import MagneticButton from '../components/common/MagneticButton';
 
-// Verified 2025/2026 National Entrance Exam Data
-const VERIFIED_EXAMS = [
+// Reference 2025/2026 National Entrance Exam Data
+const REFERENCE_EXAMS = [
   {
     id: 'jee-main',
-    name: 'JEE (Main) 2025 / 2026',
+    name: 'JEE (Main)',
     stream: 'PCM',
     agency: 'National Testing Agency (NTA)',
     degrees: 'B.Tech, B.E., Integrated M.Tech',
-    timeline: 'Session 1: Jan • Session 2: Apr',
+    timeline: 'Check the current notice',
     portal: 'https://jeemain.nta.nic.in',
-    status: 'Verified NTA Portal',
-    eligibility: 'Class 12 with Physics, Chemistry & Mathematics (75% for NITs/IITs)',
+    status: 'Reference only',
+    eligibility: 'Check the current notice',
     tagColor: 'blue',
   },
   {
     id: 'neet-ug',
-    name: 'NEET (UG) 2025 / 2026',
+    name: 'NEET (UG)',
     stream: 'PCB',
     agency: 'National Testing Agency (NTA)',
     degrees: 'MBBS, BDS, BAMS, BHMS, B.Sc Nursing',
-    timeline: 'Single Window: May 2025 / 2026',
-    portal: 'https://exams.nta.ac.in/NEET',
-    status: 'Verified NTA Portal',
-    eligibility: 'Class 12 with Physics, Chemistry, Biology & English (Min 50% aggregate)',
+    timeline: 'Check the current notice',
+    portal: 'https://neet.nta.nic.in/',
+    status: 'Reference only',
+    eligibility: 'Check the current notice',
     tagColor: 'emerald',
   },
   {
     id: 'cuet-ug',
-    name: 'CUET (UG) 2025 / 2026',
+    name: 'CUET (UG)',
     stream: 'All',
     agency: 'National Testing Agency (NTA)',
     degrees: 'B.Com (Hons), B.A., B.Sc, BBA, BMS (DU, BHU, JNU)',
-    timeline: 'Registration: Feb-Mar • Exam: May',
-    portal: 'https://cuetug.nta.nic.in',
+    timeline: 'Check the current notice',
+    portal: 'https://cuet.nta.nic.in',
     status: 'Central University Window',
-    eligibility: 'Class 12 Pass (Domain subjects chosen according to university criteria)',
+    eligibility: 'Check the current notice',
     tagColor: 'purple',
   },
   {
     id: 'clat',
-    name: 'CLAT 2025 / 2026',
+    name: 'CLAT',
     stream: 'Arts',
     agency: 'Consortium of National Law Universities',
     degrees: '5-Year Integrated B.A. LL.B (Hons), B.B.A. LL.B',
-    timeline: 'Annual Examination: December',
+    timeline: 'Check the current notice',
     portal: 'https://consortiumofnlus.ac.in',
     status: 'National Law Universities',
-    eligibility: 'Class 12 in any stream with minimum 45% aggregate marks',
+    eligibility: 'Check the current notice',
     tagColor: 'amber',
   },
   {
@@ -88,51 +88,43 @@ const VERIFIED_EXAMS = [
     stream: 'Commerce',
     agency: 'Institute of Chartered Accountants of India',
     degrees: 'Chartered Accountancy (CA) Professional Track',
-    timeline: 'Biannual: May/June & Nov/Dec',
+    timeline: 'Check the current notice',
     portal: 'https://www.icai.org',
     status: 'Statutory Body',
-    eligibility: 'Registration after Class 10; eligible to appear upon Class 12 completion',
+    eligibility: 'Check the current notice',
     tagColor: 'emerald',
   },
   {
     id: 'nata',
-    name: 'NATA 2025 / 2026',
+    name: 'NATA',
     stream: 'PCM',
     agency: 'Council of Architecture (CoA)',
     degrees: 'Bachelor of Architecture (B.Arch - 5 Years)',
-    timeline: 'Multiple Sessions: April to July',
+    timeline: 'Check the current notice',
     portal: 'https://www.nata.in',
-    status: 'Official CoA Portal',
-    eligibility: 'Class 12 with Physics, Chemistry & Mathematics (Min 50% marks)',
+    status: 'Reference only',
+    eligibility: 'Check the current notice',
     tagColor: 'blue',
   },
 ];
 
-// Verified National Scholarships for 12th Pass Students
-const VERIFIED_SCHOLARSHIPS = [
+// Reference National Scholarships for 12th Pass Students
+const REFERENCE_SCHOLARSHIPS = [
   {
     title: 'Central Sector Scheme of Scholarships for College and University Students',
     provider: 'Department of Higher Education (MoE)',
-    amount: '₹12,000 to ₹20,000 per annum',
-    eligibility: 'Top 20th percentile in Class 12 Board; parental income < ₹4.5 Lakhs/yr',
+    amount: 'Check the current notice',
+    eligibility: 'Check the current notice',
     portal: 'https://scholarships.gov.in',
     code: 'NSP-CSSS',
   },
   {
     title: 'INSPIRE Scholarship for Higher Education (SHE)',
     provider: 'Department of Science & Technology (DST)',
-    amount: '₹80,000 per annum (₹60,000 grant + ₹20,000 mentorship)',
-    eligibility: 'Top 1% in Class 12 Board exams pursuing B.Sc / BS-MS in Natural/Basic Sciences',
+    amount: 'Check the current notice',
+    eligibility: 'Check the current notice',
     portal: 'https://online-inspire.gov.in',
     code: 'DST-INSPIRE',
-  },
-  {
-    title: 'PMSSS (Prime Minister’s Special Scholarship Scheme)',
-    provider: 'AICTE & Ministry of Education',
-    amount: 'Full academic fee waiver + up to ₹1,00,000 maintenance allowance',
-    eligibility: 'Class 12 pass from J&K and Ladakh State Boards / CBSE in J&K',
-    portal: 'https://aicte-jk-scholarship-gov.in',
-    code: 'AICTE-PMSSS',
   },
 ];
 
@@ -223,11 +215,6 @@ export default function DashboardPage() {
   }, [loading, recentSessions, activeTab]);
 
   const totalSessions = recentSessions.length;
-  const avgConfidence = totalSessions > 0
-    ? Math.round(
-        (recentSessions.reduce((acc, s) => acc + (s.confidence || 0), 0) / totalSessions) * 100
-      )
-    : null;
   const latestSession = totalSessions > 0 ? recentSessions[0] : null;
 
   // Compute initials for the avatar
@@ -238,8 +225,8 @@ export default function DashboardPage() {
     : studentName.slice(0, 2).toUpperCase();
 
   const filteredExams = examStreamFilter === 'All'
-    ? VERIFIED_EXAMS
-    : VERIFIED_EXAMS.filter((ex) => ex.stream === examStreamFilter || ex.stream === 'All');
+    ? REFERENCE_EXAMS
+    : REFERENCE_EXAMS.filter((ex) => ex.stream === examStreamFilter || ex.stream === 'All');
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
@@ -267,7 +254,7 @@ export default function DashboardPage() {
                   </span>
                   <span className="text-[11px] font-mono text-textMuted hidden sm:inline">•</span>
                   <span className="text-[11px] font-mono text-textSecondary hidden sm:inline">
-                    Academic Session 2025–2026
+                    Class 12
                   </span>
                 </div>
 
@@ -276,7 +263,7 @@ export default function DashboardPage() {
                 </h1>
 
                 <p className="text-xs sm:text-sm text-textSecondary mt-1 max-w-2xl leading-relaxed">
-                  Your central command station for multi-agent career evaluations, verified entrance examination cutoffs, NIRF accredited university options, and national scholarships.
+                  Review your career guidance and find starting points for admissions research.
                 </p>
               </div>
             </div>
@@ -311,7 +298,7 @@ export default function DashboardPage() {
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>Dossiers & Roadmap</span>
+                <span>Reports & activities</span>
                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 text-white font-bold">
                   {totalSessions}
                 </span>
@@ -326,7 +313,7 @@ export default function DashboardPage() {
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Exam Radar 2025–26</span>
+                <span>Exam portals</span>
                 <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
               </button>
 
@@ -384,74 +371,34 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Metric 2: Average Confidence Fit */}
-            <div className="p-5 rounded-2xl bg-surface border border-borderMuted hover:border-accent/40 transition-all duration-300 hover:shadow-xs flex items-center gap-4">
-              <div className="relative w-12 h-12 flex-shrink-0">
-                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 56 56">
-                  <circle
-                    cx="28"
-                    cy="28"
-                    r="24"
-                    stroke="currentColor"
-                    className="text-borderMuted/40"
-                    strokeWidth="4"
-                    fill="transparent"
-                  />
-                  <circle
-                    cx="28"
-                    cy="28"
-                    r="24"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    fill="transparent"
-                    strokeDasharray={2 * Math.PI * 24}
-                    strokeDashoffset={2 * Math.PI * 24}
-                    data-percent={avgConfidence || 0}
-                    className="progress-ring-circle text-accent"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-accent font-semibold">
-                  {totalSessions > 0 ? 'Fit' : '—'}
-                </div>
+            <div className="p-5 rounded-2xl bg-surface border border-borderMuted flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
+                <Compass className="w-6 h-6" />
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-textSecondary block">
-                  Advisory Match Fit
+                  Latest direction
                 </span>
-                {totalSessions > 0 ? (
-                  <span
-                    data-val={avgConfidence}
-                    data-is-percent="true"
-                    className="counter-val font-serif text-2xl sm:text-3xl text-textPrimary font-normal"
-                  >
-                    {avgConfidence}%
-                  </span>
-                ) : (
-                  <span className="font-serif text-2xl sm:text-3xl text-textMuted font-normal">
-                    Pending
-                  </span>
-                )}
-                <span className="text-[10px] font-mono text-textMuted block">
-                  {totalSessions > 0 ? 'Aptitude Agent Score' : 'Awaiting 8-step intake'}
+                <span className="font-serif text-xl text-textPrimary">
+                  {latestSession?.recommended_degree || 'Pending'}
                 </span>
               </div>
             </div>
 
-            {/* Metric 3: Verified Grounding */}
+            {/* Metric 3: Reference Grounding */}
             <div className="p-5 rounded-2xl bg-surface border border-borderMuted hover:border-accent/40 transition-all duration-300 hover:shadow-xs flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-accent-light border border-accent/20 flex items-center justify-center text-accent flex-shrink-0">
                 <CheckCircle2 className="w-6 h-6 stroke-[1.75]" />
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-textSecondary block">
-                  Data Accuracy
+                  Admissions information
                 </span>
                 <span className="font-serif text-xl sm:text-2xl text-textPrimary">
-                  NTA & NIRF
+                  Reference only
                 </span>
                 <span className="text-[10px] font-mono text-textMuted block">
-                  Official 2025/2026 Cutoffs
+                  Check current notices
                 </span>
               </div>
             </div>
@@ -463,13 +410,13 @@ export default function DashboardPage() {
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-textSecondary block">
-                  Advisory Board
+                  Scoring method
                 </span>
                 <span className="font-serif text-xl sm:text-2xl text-textPrimary">
-                  4 AI Specialists
+                  3 scored inputs
                 </span>
                 <span className="text-[10px] font-mono text-textMuted block">
-                  Planner • Aptitude • Pathway • Guidance
+                  Goals, interests and subjects
                 </span>
               </div>
             </div>
@@ -501,7 +448,7 @@ export default function DashboardPage() {
                     Your 4-Stage Guidance Blueprint
                   </h3>
                   <p className="text-xs text-textSecondary mt-0.5">
-                    Structured roadmap to guarantee an authentic, budget-aligned career path.
+                    Explore a direction, then check courses and costs before deciding.
                   </p>
                 </div>
                 <div className="text-xs font-mono text-accent bg-accent-light px-3 py-1 rounded-full border border-accent/20 hidden sm:inline-flex items-center gap-1.5">
@@ -587,10 +534,10 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <h4 className="font-serif text-base text-textPrimary mb-1">
-                    Multi-Agent Synthesis
+                    Compare directions
                   </h4>
                   <p className="text-xs text-textSecondary leading-relaxed">
-                    Planner, Aptitude, Pathway, and Guidance agents cross-deliberate.
+                    Compare matched goals, interests and subjects with practical projects.
                   </p>
                 </div>
 
@@ -613,10 +560,10 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <h4 className="font-serif text-base text-textPrimary mb-1">
-                    4-Year Career Dossier
+                    Career report
                   </h4>
                   <p className="text-xs text-textSecondary leading-relaxed">
-                    Semester milestones, exam cutoffs, scholarships, and backup options.
+                    Compare your options and calculate the annual cost.
                   </p>
                   {totalSessions > 0 && latestSession && (
                     <Link
@@ -643,7 +590,7 @@ export default function DashboardPage() {
                   <p className="text-xs sm:text-sm text-textSecondary mt-0.5">
                     {totalSessions > 0
                       ? 'Every evaluation is permanently recorded and reproducible from local SQLite.'
-                      : 'No synthetic mocks are used. Complete an evaluation to generate your verified dossier.'}
+                      : 'Complete an assessment to see your guidance report.'}
                   </p>
                 </div>
 
@@ -672,7 +619,7 @@ export default function DashboardPage() {
                     </h3>
 
                     <p className="text-sm sm:text-base text-textSecondary leading-relaxed mb-6">
-                      Class 12 is the most critical juncture in your educational trajectory. Rather than guessing, our four specialist AI agents evaluate your strengths, family budget constraints, and real-time NTA cutoff thresholds to recommend your optimal path.
+                      Tell us about your interests and goals. Your report shows why each direction came up and how to try it.
                     </p>
 
                     {/* What You Unlock Grid */}
@@ -700,7 +647,7 @@ export default function DashboardPage() {
                             Entrance Exam Radar
                           </span>
                           <span className="text-[11px] text-textSecondary">
-                            Verified NTA, CUET, NEET, and JEE cutoffs.
+                            Check the latest admission requirements.
                           </span>
                         </div>
                       </div>
@@ -711,7 +658,7 @@ export default function DashboardPage() {
                         </div>
                         <div>
                           <span className="font-semibold text-xs text-textPrimary block">
-                            NIRF Tier 1 & Tier 2 Colleges
+                            Official reference links
                           </span>
                           <span className="text-[11px] text-textSecondary">
                             Institution options aligned to your budget bracket.
@@ -745,7 +692,7 @@ export default function DashboardPage() {
 
                       <span className="text-xs font-mono text-textSecondary flex items-center gap-2 justify-center">
                         <Clock className="w-3.5 h-3.5 text-accent" />
-                        <span>Takes ~6 minutes • Free & Verified</span>
+                        <span>Takes ~6 minutes • Free</span>
                       </span>
                     </div>
                   </div>
@@ -791,7 +738,7 @@ export default function DashboardPage() {
                             </span>
                             <span className="text-borderMuted">•</span>
                             <span className="text-xs font-mono text-textSecondary">
-                              4-Year Roadmap Active
+                              Report available
                             </span>
                           </div>
 
@@ -838,10 +785,10 @@ export default function DashboardPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                   <div>
                     <h3 className="font-serif text-xl sm:text-2xl text-textPrimary">
-                      Verified National Entrance Radar
+                      Entrance exam directory
                     </h3>
                     <p className="text-xs text-textSecondary mt-0.5">
-                      Real examination timelines directly from official testing agencies (NTA, Consortium of NLUs, ICAI).
+                      Reference links only. Check the current exam notice before applying.
                     </p>
                   </div>
 
@@ -855,7 +802,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {VERIFIED_EXAMS.slice(0, 3).map((exam) => (
+                  {REFERENCE_EXAMS.slice(0, 3).map((exam) => (
                     <div
                       key={exam.id}
                       className="p-4 rounded-2xl bg-background border border-borderMuted hover:border-accent/40 transition-all flex flex-col justify-between"
@@ -881,7 +828,7 @@ export default function DashboardPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center justify-between text-xs font-mono text-textPrimary hover:text-accent pt-3 border-t border-borderMuted/60 transition-colors"
                       >
-                        <span>Official Portal</span>
+                        <span>Reference link</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
@@ -900,10 +847,10 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-borderMuted">
               <div>
                 <h2 className="font-serif text-2xl sm:text-3xl text-textPrimary">
-                  Official Class 12 Entrance Examination Calendar
+                  Entrance examination directory
                 </h2>
                 <p className="text-xs sm:text-sm text-textSecondary mt-1">
-                  Verified schedules, official registration portals, and eligibility criteria for 2025/2026 admissions.
+                  These static links have not been checked for the current admissions cycle.
                 </p>
               </div>
 
@@ -979,7 +926,7 @@ export default function DashboardPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary hover:bg-accent hover:text-white text-xs font-mono font-semibold text-textPrimary transition-all cursor-pointer"
                     >
-                      <span>Go to Official Portal</span>
+                      <span>Go to Reference link</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -999,12 +946,12 @@ export default function DashboardPage() {
                 Government & National Merit Scholarships
               </h2>
               <p className="text-xs sm:text-sm text-textSecondary mt-1">
-                Centrally funded tuition assistance, science fellowships, and state quota financial aid for Class 12 graduates.
+                Examples only. Verify current funding and eligibility with each provider.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-6">
-              {VERIFIED_SCHOLARSHIPS.map((sch) => (
+              {REFERENCE_SCHOLARSHIPS.map((sch) => (
                 <div
                   key={sch.code}
                   className="p-6 sm:p-7 rounded-3xl bg-surface border border-borderMuted hover:border-accent/40 transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6"

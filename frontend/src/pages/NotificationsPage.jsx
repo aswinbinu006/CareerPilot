@@ -9,6 +9,7 @@ import { api } from '../services/api';
 export default function NotificationsPage() {
   const [filter, setFilter] = useState('all');
   const [notifications, setNotifications] = useState([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const containerRef = useRef(null);
 
@@ -17,13 +18,15 @@ export default function NotificationsPage() {
       setLoading(true);
       const user = api.getCurrentUser();
       let realSessions = [];
+      let prefs;
 
       try {
         const response = await api.getRecentSessions();
+        prefs = await api.getAlerts();
         if (response && Array.isArray(response.recent_sessions)) {
           realSessions = response.recent_sessions;
         }
-      } catch {}
+      } catch { setFailed(true); setLoading(false); return; }
 
       const userNotifications = [];
 
@@ -34,7 +37,7 @@ export default function NotificationsPage() {
             id: `session-${s.session_id || idx}`,
             category: 'career',
             title: `Assessment Dossier Finalized: ${s.recommended_degree}`,
-            desc: `Deliberation complete for ${s.student_name || user?.name || 'Class 12 Candidate'}. Four-year academic roadmap generated.`,
+            desc: `Deliberation complete for ${s.student_name || user?.name || 'Class 12 Candidate'}. Your report is ready to review.`,
             time: s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Recent',
             read: false,
             icon: Compass,
@@ -47,7 +50,7 @@ export default function NotificationsPage() {
           id: 'welcome-01',
           category: 'career',
           title: 'Welcome to CareerPilot Advisory',
-          desc: 'Complete your 8-step Class 12 evaluation to generate your verified degree recommendations and NIRF roadmap.',
+          desc: 'Complete your 8-step Class 12 evaluation to generate your career suggestions and roadmap.',
           time: 'Getting Started',
           read: false,
           icon: Sparkles,
@@ -61,19 +64,19 @@ export default function NotificationsPage() {
         {
           id: 'official-cuet',
           category: 'exams',
-          title: 'CUET-UG 2026 Examination Portal Notice',
+          title: 'CUET-UG reference link',
           desc: 'National Testing Agency (NTA) official notification gateway for central and state university admissions.',
           time: 'NTA Official',
           read: true,
           icon: Calendar,
-          link: 'https://cuetug.ntaonline.in',
+          link: 'https://cuet.nta.nic.in/',
           isExternal: true,
         },
         {
           id: 'official-nsp',
           category: 'career',
           title: 'National Scholarship Portal (NSP) Central Sector Scheme',
-          desc: 'Ministry of Education annual scholarship window for Class 12 candidates scoring in the top 20th percentile.',
+          desc: 'Check the latest scholarship notice for eligibility and deadlines.',
           time: 'NSP Portal',
           read: true,
           icon: Award,
@@ -93,7 +96,13 @@ export default function NotificationsPage() {
         },
       ];
 
-      setNotifications([...userNotifications, ...officialBulletins]);
+      let read = [];
+      try { read = JSON.parse(sessionStorage.getItem('careerpilot_report_read') || '[]'); } catch {}
+      const reports = prefs.reports ? userNotifications.map(item => ({
+        ...item, read: Array.isArray(read) && read.includes(item.id),
+      })) : [];
+      setNotifications([...reports, ...officialBulletins.filter(item =>
+        item.id === 'official-nsp' ? prefs.scholarships : prefs.exams)]);
       setLoading(false);
     };
 
@@ -112,6 +121,7 @@ export default function NotificationsPage() {
   }, [filter, loading]);
 
   const markAllRead = () => {
+    try { sessionStorage.setItem('careerpilot_report_read', JSON.stringify(notifications.map(n => n.id))); } catch {}
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
@@ -140,7 +150,7 @@ export default function NotificationsPage() {
               Advisory Dispatches & Deadlines
             </h1>
             <p className="text-xs sm:text-sm text-textSecondary mt-1">
-              Live updates regarding your assessment dossiers, university admissions, and national scholarship windows.
+              Your saved reports and official links. Check each portal for current deadlines.
             </p>
           </div>
 
@@ -187,7 +197,7 @@ export default function NotificationsPage() {
                 You're completely caught up.
               </h3>
               <p className="text-xs text-textSecondary">
-                No active notifications found in this view.
+                {failed ? 'Could not load notifications. Please retry.' : 'No notifications in this view.'}
               </p>
             </div>
           ) : (

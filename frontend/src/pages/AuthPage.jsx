@@ -9,7 +9,7 @@ import { api } from '../services/api';
 import MagneticButton from '../components/common/MagneticButton';
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(window.location.pathname !== '/signup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +27,7 @@ export default function AuthPage() {
   useEffect(() => {
     if (api.isAuthenticated()) {
       const target = searchParams.get('redirect') || location.state?.from?.pathname || '/dashboard';
-      navigate(target, { replace: true });
+      navigate(/^\/(?![\\/])/.test(target) ? target : '/dashboard', { replace: true });
     }
   }, [navigate, searchParams, location]);
 
@@ -58,6 +58,10 @@ export default function AuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isLoading) return;
+    if (!isLogin && ([...password].length < 15 || [...password].length > 128 || new Set(password.trim()).size < 2)) {
+      setError('Use a varied passphrase of 15 to 128 characters.');
+      return;
+    }
     setError('');
     setIsLoading(true);
 
@@ -75,7 +79,7 @@ export default function AuthPage() {
         await api.signup({ email, password, name });
       }
       const target = searchParams.get('redirect') || location.state?.from?.pathname || '/dashboard';
-      navigate(target, { replace: true });
+      navigate(/^\/(?![\\/])/.test(target) ? target : '/dashboard', { replace: true });
     } catch (err) {
       if (err.message && (err.message.toLowerCase().includes('locked') || err.message.toLowerCase().includes('suspended'))) {
         navigate('/account-locked', { state: { email } });
@@ -206,6 +210,7 @@ export default function AuthPage() {
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -236,7 +241,7 @@ export default function AuthPage() {
                 </div>
               ) : (
                 <p className="text-[11px] font-mono text-textMuted mt-1">
-                  Minimum 6 characters with letters and numbers.
+                  Use a varied passphrase of 15 to 128 characters.
                 </p>
               )}
             </div>

@@ -104,7 +104,7 @@ export default function Hero() {
                 ref={subtextRef}
                 className="text-lg sm:text-xl text-textSecondary font-normal leading-relaxed mb-10"
               >
-                A calm, rigorous guidance architecture for Class 12 graduates across PCM, PCB, Commerce, and Arts. Grounded in your aptitude, real entrance cutoffs, family budgets, and verifiable university paths.
+                Compare career paths after Class 12. See which answers shaped each suggestion, try a small project and check a course against your budget.
               </p>
 
               {/* Action Buttons */}
@@ -140,6 +140,7 @@ export default function Hero() {
                 >
                   <span>See How It Works</span>
                 </button>
+                <Link className="text-accent underline text-sm" to="/demo">View sample report</Link>
               </div>
 
               {/* Quality Indicators - Defined Informational Summary Section */}
@@ -152,12 +153,12 @@ export default function Hero() {
                   <span>PCM, PCB, Commerce, Arts</span>
                 </div>
                 <div className="hover:translate-y-[-2px] transition-transform duration-200">
-                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">4 Specialists</span>
-                  <span>Sequential deliberative agents</span>
+                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">3 inputs</span>
+                  <span>Transparent scoring</span>
                 </div>
                 <div className="hover:translate-y-[-2px] transition-transform duration-200">
-                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">Zero Bias</span>
-                  <span>Budget & merit aligned</span>
+                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">Cost planning</span>
+                  <span>Annual cost calculator</span>
                 </div>
               </div>
             </div>
@@ -178,10 +179,10 @@ export default function Hero() {
                     <div className="absolute bottom-5 left-5 right-5 z-10 p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-[#1A1C18]/95 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-2xl transition-transform duration-300 hover:translate-y-[-2px]">
                       <div className="flex items-center justify-between font-mono text-xs mb-2.5">
                         <span className="text-stone-700 dark:text-stone-300 font-semibold tracking-wide">Counseling Dossier</span>
-                        <span className="text-accent dark:text-emerald-400 font-semibold tracking-wide">Verified NIRF Data</span>
+                        <span className="text-accent dark:text-emerald-400 font-semibold tracking-wide">Research links</span>
                       </div>
                       <p className="text-stone-900 dark:text-white font-semibold text-sm leading-relaxed">
-                        Moving 12th pass students from uncertainty to a four-year structured roadmap with measurable milestones.
+                        Explore your options with practical activities and official reference links.
                       </p>
                     </div>
                   </>

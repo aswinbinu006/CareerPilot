@@ -11,19 +11,19 @@ export default function FAQ() {
   const faqs = [
     {
       q: 'Which Class 12 education boards and streams are supported?',
-      a: 'CareerPilot supports students from CBSE, CISCE (ISC), and all State Higher Secondary Boards across India. We provide specialized counseling tracks for PCM (Physics, Chemistry, Maths), PCB (Physics, Chemistry, Biology), Commerce (with or without Maths), and Arts & Humanities.',
+      a: 'Choose PCM, PCB, Commerce with or without Maths, or Arts. Check your individual board qualifications against each course bulletin.',
     },
     {
       q: 'How does CareerPilot account for family budgets and state quotas?',
-      a: 'During the assessment, students define their anticipated annual or total course budget and preferred geographic location. Our research agents cross-reference these inputs with government university fee caps (e.g., NITs, IITs, Central Universities) versus premier private colleges and highlight eligible state domicile cutoffs and scholarships.',
+      a: 'Use the report calculator to compare a year of tuition and other costs with your budget. Only confirmed aid reduces the estimate. Verify state quota rules separately.',
     },
     {
       q: 'What happens if a student has low marks or doubts about their stream?',
-      a: 'If academic marks or interests conflict with traditional choices, the Aptitude Agent calculates an alignment confidence score. When confidence is below 0.65, our LangGraph router initiates a refinement loop to identify alternative high-growth applied degrees and parallel backup trajectories.',
+      a: 'A low mark does not remove a career from the list. Compare your exact percentage with the minimum stated in the programme bulletin.',
     },
     {
       q: 'Is CareerPilot integrated with actual entrance exam dates and NIRF rankings?',
-      a: 'Yes. The Pathway Agent utilizes Tavily real-time search to retrieve verified 2025/2026 entrance exam details (JEE Main/Advanced, NEET, CUET, CLAT, BITSAT, IPMAT) and NIRF-accredited institutions matching the student’s profile.',
+      a: 'Use the official sources on your report for further checks. CareerPilot does not verify current exam dates, cutoffs or rankings.',
     },
     {
       q: 'Is CareerPilot really 100% free for students?',
@@ -31,7 +31,7 @@ export default function FAQ() {
     },
     {
       q: 'Can I print or save my final Career Guidance Report?',
-      a: 'Yes. Every generated report is persisted in our SQLite database under a permanent session ID and can be printed as a clean, publication-grade A4 document or exported for family discussions and school counselors.',
+      a: 'Print a saved report from the dashboard or download a JSON copy in Settings. Keep copies privately because older reports can expire.',
     },
   ];
 

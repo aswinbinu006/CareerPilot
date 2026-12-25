@@ -100,7 +100,7 @@ export default function CareerCategories() {
           <SectionHeader
             tag="Stream Navigation"
             title="Explore academic disciplines with depth."
-            description="A curriculum-aligned overview of Class 12 pathways across India. Select any stream to initiate an assessment specifically calibrated to its entrance exams and university options."
+            description="A curriculum-aligned overview of Class 12 pathways across India. Select any stream to initiate an assessment with that stream selected."
             align="left"
             className="mb-0"
           />

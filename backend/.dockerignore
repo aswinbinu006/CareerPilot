@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!requirements-lock.txt
+!main.py
+!config.py
+!account_mail.py
+!careerpilot_agent_library.py
+!guidance.py
+!student_api.py
+!snapshot.py
+!pathways.py
+!evidence.py

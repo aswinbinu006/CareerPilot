@@ -20,14 +20,14 @@ export default function WhyCareerPilot() {
       title: 'Grounding Ambitions in Reality',
       tag: 'PRACTICAL REALISM',
       description:
-        'True career guidance cannot ignore financial constraints or competitive entrance realities. CareerPilot systematically evaluates annual fee budgets, preferred geographic locations, and verified exam timelines before suggesting any institution.',
+        'Use your budget and location to guide your search. Confirm fees and entry requirements with each institution.',
     },
     {
       icon: BookOpen,
-      title: 'Building a Four-Year Runway',
+      title: 'Try the work before deciding',
       tag: 'LONG-TERM CLARITY',
       description:
-        'A degree title alone is insufficient for modern industry careers. We design an actionable, year-by-year skill roadmap from foundational year-one courses to final-year capstones, high-ROI internships, and resilient backup degrees.',
+        'Use a short project to test your interest. Track what you finished and compare how different activities felt.',
     },
   ];
 
@@ -63,7 +63,7 @@ export default function WhyCareerPilot() {
         <SectionHeader
           tag="THE ADVISORY CHALLENGE"
           title="Designed for students standing at the crossroads of their future."
-          description="Career decision-making in Class 12 has traditionally relied on fragmented internet forums or biased coaching advertisements. We replace confusion with deliberate, verifiable counseling."
+          description="Compare the work you enjoy with the practical costs and requirements of a course."
           align="left"
         />
 

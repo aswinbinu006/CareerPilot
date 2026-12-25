@@ -1,13 +1,17 @@
+import { savePreferences, essential, optional } from '../../services/preferences';
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Shield, X, ShieldCheck } from 'lucide-react';
 import gsap from 'gsap';
 
 export default function PrivacyNotice() {
+  const { pathname } = useLocation();
   const [isVisible, setIsVisible] = useState(false);
   const containerRef = useRef(null);
 
   useEffect(() => {
+    setIsVisible(false);
+    if (pathname === '/cookies') return;
     try {
       const consent = localStorage.getItem('careerpilot_privacy_consent');
       if (!consent) {
@@ -18,7 +22,7 @@ export default function PrivacyNotice() {
         return () => clearTimeout(timer);
       }
     } catch {}
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (isVisible && containerRef.current) {
@@ -33,27 +37,12 @@ export default function PrivacyNotice() {
     }
   }, [isVisible]);
 
-  const handleAcceptAll = () => {
-    try {
-      localStorage.setItem('careerpilot_privacy_consent', 'all');
-      localStorage.setItem(
-        'careerpilot_privacy_prefs',
-        JSON.stringify({ necessary: true, analytics: true, functional: true, marketing: false })
-      );
-    } catch {}
+  function choose(value) {
+    savePreferences(value);
     setIsVisible(false);
-  };
-
-  const handleRejectOptional = () => {
-    try {
-      localStorage.setItem('careerpilot_privacy_consent', 'essential');
-      localStorage.setItem(
-        'careerpilot_privacy_prefs',
-        JSON.stringify({ necessary: true, analytics: false, functional: false, marketing: false })
-      );
-    } catch {}
-    setIsVisible(false);
-  };
+  }
+  const handleAcceptAll = () => choose(optional);
+  const handleRejectOptional = () => choose(essential);
 
   if (!isVisible) return null;
 
@@ -73,7 +62,7 @@ export default function PrivacyNotice() {
             Fiduciary Privacy & Student Data Notice
           </h4>
           <p className="text-xs text-textSecondary leading-relaxed">
-            CareerPilot preserves session memory to protect your 8-step evaluation draft. We do not sell student demographic indicators to commercial marketing aggregators.
+            We use essential storage for sign-in and drafts. Optional choices cover functionality, analytics and outreach. You can change these choices in cookie settings.
           </p>
         </div>
       </div>

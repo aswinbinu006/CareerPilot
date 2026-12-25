@@ -9,47 +9,137 @@ import { api } from '../services/api';
 
 export default function ProfileSettingsPage() {
   const [activeTab, setActiveTab] = useState('personal');
-  const [currentUser, setCurrentUser] = useState(null);
-  const [savedMessage, setSavedMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
   const containerRef = useRef(null);
 
   // Form states grounded in real user data
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [verification, setVerification] = useState(null);
   const [stream, setStream] = useState('');
   const [board, setBoard] = useState('');
   const [marks, setMarks] = useState('');
 
-  // Notifications
-  const [notifExams, setNotifExams] = useState(true);
-  const [notifScholarships, setNotifScholarships] = useState(true);
-  const [notifDossiers, setNotifDossiers] = useState(true);
+  const [alerts, setAlerts] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [updating, setUpdating] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.getAlerts().then(value => { if (active) setAlerts(value); })
+      .catch(() => { if (active) setNotice('Unable to load preferences. Please reload.'); });
+    return () => { active = false; };
+  }, []);
+  async function updateAlerts() {
+    setUpdating(true);
+    setNotice('');
+    try {
+      const result = await api.saveAlerts(alerts);
+      if (!Object.keys(alerts).every(key => result[key] === alerts[key])) throw new Error();
+      setNotice('Notification preferences saved.');
+    } catch { setNotice('Could not confirm your changes. Please retry.'); }
+    finally { setUpdating(false); }
+  }
 
   // Password fields
   const [currPassword, setCurrPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [changing, setChanging] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  async function changePassword(event) {
+    event.preventDefault();
+    if (changing) return;
+    if (newPassword !== confirmPassword) return setPasswordError('New passwords do not match.');
+    if (newPassword === currPassword || [...newPassword].length < 15 ||
+        [...newPassword].length > 128 || new Set(newPassword.trim()).size < 2) {
+      return setPasswordError('Choose a different, varied passphrase of 15 to 128 characters.');
+    }
+    setChanging(true);
+    setPasswordError('');
+    try {
+      await api.changePassword(currPassword, newPassword);
+      window.location.replace('/login');
+    } catch (err) {
+      setPasswordError(err.status === 403 ? 'Incorrect current password.' :
+        [423, 429].includes(err.status) ? 'Too many attempts. Try again later.' :
+        'Password change could not be confirmed. Try signing in again.');
+      setChanging(false);
+    }
+  }
+
   // Delete modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  async function deleteAccount(event) {
+    event.preventDefault();
+    if (deleting) return;
+    const form = new FormData(event.currentTarget);
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await api.deleteAccount(form.get('password'), form.get('confirmation'));
+      window.location.replace('/');
+    } catch (err) {
+      const messages = {
+        403: 'Incorrect password. Please try again.',
+        409: 'Account details need review. Sign in again and contact support if this continues.',
+        423: 'Too many attempts. Try again later.',
+        429: 'Too many attempts. Try again later.',
+      };
+      setDeleteError(messages[err.status] || 'Deletion could not be confirmed. Check your account before retrying.');
+      setDeleting(false);
+    }
+  }
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+
+  async function downloadData() {
+    setExporting(true);
+    setExportError('');
+    try {
+      const data = await api.exportAccount();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'careerpilot.json';
+      document.body.appendChild(link);
+      try { link.click(); } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    } catch {
+      setExportError('Could not prepare your download. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
-    const user = api.getCurrentUser();
-    if (user) {
-      setCurrentUser(user);
-      setName(user.name || '');
-      setEmail(user.email || '');
-    }
-
-    // Load actual assessment profile if saved in session
-    try {
-      const stored = sessionStorage.getItem('careerpilot_active_profile') || localStorage.getItem('careerpilot_active_profile');
-      if (stored) {
-        const p = JSON.parse(stored);
-        if (p.stream) setStream(p.stream);
-        if (p.marks) setMarks(p.marks);
-      }
-    } catch {}
+    let active = true;
+    api.verification().then(value => { if (active) setVerification(value); }).catch(() => {});
+    api.getProfile().then(({ name, email, academic }) => {
+      if (!active) return;
+      setName(name);
+      setEmail(email);
+      setBoard(academic?.board ?? '');
+      setStream(academic?.stream ?? '');
+      setMarks(academic?.marks ?? '');
+      setReady(true);
+    }).catch(() => {
+      if (active) setError('Could not load your profile. Reload to try again.');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -63,10 +153,20 @@ export default function ProfileSettingsPage() {
     );
   }, [activeTab]);
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    setSavedMessage('Settings successfully saved.');
-    setTimeout(() => setSavedMessage(''), 3000);
+  const handleSave = async (event) => {
+    event.preventDefault();
+    if (!ready || saving) return;
+    setSaved(false);
+    setError('');
+    setSaving(true);
+    try {
+      await api.saveProfile({ board, stream, marks: Number(marks) });
+      setSaved(true);
+    } catch {
+      setError('Could not confirm the save. Check your details and try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const navItems = [
@@ -94,10 +194,12 @@ export default function ProfileSettingsPage() {
           </p>
         </div>
 
-        {savedMessage && (
+        {loading && <p role="status">Loading profile...</p>}
+        {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
+        {saved && activeTab === 'academic' && (
           <div className="mb-6 p-4 rounded-xl bg-accent-light border border-accent/20 text-accent flex items-center gap-2 text-xs font-mono animate-fade-in">
             <Check className="w-4 h-4" />
-            <span>{savedMessage}</span>
+            <span role="status">Academic profile saved.</span>
           </div>
         )}
 
@@ -110,7 +212,13 @@ export default function ProfileSettingsPage() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setCurrPassword('');
+                    setNewPassword('');
+                    setConfirmPassword('');
+                    setPasswordError('');
+                    setActiveTab(item.id);
+                  }}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-mono tracking-wide transition-all cursor-pointer ${
                     isActive
                       ? 'bg-charcoal dark:bg-accent text-white font-semibold shadow-xs'
@@ -131,10 +239,13 @@ export default function ProfileSettingsPage() {
           >
             {/* 1. Personal Information */}
             {activeTab === 'personal' && (
-              <form onSubmit={handleSave} className="space-y-6">
+              <form onSubmit={e => e.preventDefault()} className="space-y-6">
                 <div>
                   <h2 className="font-serif text-2xl text-textPrimary mb-1">Personal Identity</h2>
-                  <p className="text-xs text-textSecondary mb-6">Manage the name and communication email tied to your dossiers.</p>
+                  <p className="text-xs text-textSecondary mb-6">Account name and email are currently read-only.</p>
+                  {verification?.verified ? <p>Email verified</p> : verification?.available
+                    ? <a className="text-accent underline" href="/verify-email">Verify your email</a>
+                    : <p>Email verification is unavailable.</p>}
                 </div>
 
                 <div className="space-y-4">
@@ -145,7 +256,7 @@ export default function ProfileSettingsPage() {
                     <input
                       type="text"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      readOnly
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     />
                   </div>
@@ -157,26 +268,22 @@ export default function ProfileSettingsPage() {
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      readOnly
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     />
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-borderMuted">
-                  <Button type="submit" variant="primary" size="md" icon={Save}>
-                    Save Changes
-                  </Button>
-                </div>
               </form>
             )}
 
             {/* 2. Academic Profile */}
             {activeTab === 'academic' && (
-              <form onSubmit={handleSave} className="space-y-6">
+              <form onSubmit={handleSave} onChange={() => { setSaved(false); setError(''); }}>
+                <fieldset disabled={!ready || saving} className="space-y-6">
                 <div>
                   <h2 className="font-serif text-2xl text-textPrimary mb-1">Academic Credentials</h2>
-                  <p className="text-xs text-textSecondary mb-6">These parameters feed directly into the Planner Agent's intake baseline.</p>
+                  <p className="text-xs text-textSecondary mb-6">Saved to your account. Assessments and existing reports stay unchanged.</p>
                 </div>
 
                 <div className="space-y-4">
@@ -185,14 +292,15 @@ export default function ProfileSettingsPage() {
                       Education Board
                     </label>
                     <select
-                      value={board}
+                      required value={board}
                       onChange={(e) => setBoard(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     >
-                      <option>CBSE (Central Board of Secondary Education)</option>
-                      <option>CISCE (ISC - Indian School Certificate)</option>
-                      <option>State Higher Secondary Board</option>
-                      <option>International Baccalaureate (IB) / Cambridge</option>
+                      <option value="" disabled>Select your board</option>
+                      <option value="cbse">CBSE (Central Board of Secondary Education)</option>
+                      <option value="cisce">CISCE (ISC - Indian School Certificate)</option>
+                      <option value="state">State Higher Secondary Board</option>
+                      <option value="ib_cambridge">International Baccalaureate (IB) / Cambridge</option>
                     </select>
                   </div>
 
@@ -201,15 +309,16 @@ export default function ProfileSettingsPage() {
                       Class 12 Stream
                     </label>
                     <select
-                      value={stream}
+                      required value={stream}
                       onChange={(e) => setStream(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     >
-                      <option>PCM (Physics, Chemistry, Maths)</option>
-                      <option>PCB (Physics, Chemistry, Biology)</option>
-                      <option>Commerce with Maths</option>
-                      <option>Commerce without Maths</option>
-                      <option>Arts & Humanities</option>
+                      <option value="" disabled>Select your stream</option>
+                      <option value="pcm">PCM (Physics, Chemistry, Maths)</option>
+                      <option value="pcb">PCB (Physics, Chemistry, Biology)</option>
+                      <option value="commerce_math">Commerce with Maths</option>
+                      <option value="commerce">Commerce without Maths</option>
+                      <option value="arts">Arts & Humanities</option>
                     </select>
                   </div>
 
@@ -218,10 +327,10 @@ export default function ProfileSettingsPage() {
                       Board Marks Aggregate / Percentage
                     </label>
                     <input
-                      type="text"
+                      type="number" min="0" max="100" step="any" required
                       value={marks}
                       onChange={(e) => setMarks(e.target.value)}
-                      placeholder="e.g. 88%"
+                      placeholder="e.g. 88.5"
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     />
                   </div>
@@ -229,66 +338,29 @@ export default function ProfileSettingsPage() {
 
                 <div className="pt-4 border-t border-borderMuted">
                   <Button type="submit" variant="primary" size="md" icon={Save}>
-                    Update Academic Profile
+                    {saving ? 'Saving...' : 'Update Academic Profile'}
                   </Button>
                 </div>
+                </fieldset>
               </form>
             )}
 
             {/* 3. Notification Preferences */}
             {activeTab === 'notifications' && (
               <div className="space-y-6">
-                <div>
-                  <h2 className="font-serif text-2xl text-textPrimary mb-1">Advisory Dispatch Settings</h2>
-                  <p className="text-xs text-textSecondary mb-6">Choose which alerts are forwarded to your registered email.</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-background border border-borderMuted">
-                    <div>
-                      <h4 className="font-serif text-base text-textPrimary">Entrance Examination Windows</h4>
-                      <p className="text-xs text-textSecondary">Receive notifications when NTA registration portals open.</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={notifExams}
-                      onChange={(e) => setNotifExams(e.target.checked)}
-                      className="w-4 h-4 accent-accent cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-background border border-borderMuted">
-                    <div>
-                      <h4 className="font-serif text-base text-textPrimary">Scholarship & Fee Waiver Alerts</h4>
-                      <p className="text-xs text-textSecondary">Alerts for NSP and state merit scholarship releases.</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={notifScholarships}
-                      onChange={(e) => setNotifScholarships(e.target.checked)}
-                      className="w-4 h-4 accent-accent cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-background border border-borderMuted">
-                    <div>
-                      <h4 className="font-serif text-base text-textPrimary">Dossier Pipeline Updates</h4>
-                      <p className="text-xs text-textSecondary">Dispatches when four-year milestone revisions are published.</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={notifDossiers}
-                      onChange={(e) => setNotifDossiers(e.target.checked)}
-                      className="w-4 h-4 accent-accent cursor-pointer"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-borderMuted">
-                  <Button onClick={handleSave} variant="primary" size="md" icon={Save}>
-                    Save Preferences
-                  </Button>
-                </div>
+                <h2 className="font-serif text-2xl">In-app notifications</h2>
+                <p>Choose what appears on the notifications page. These are saved reports and reference links. Email alerts are off.</p>
+                {alerts && Object.entries({ exams: 'Exam portals', scholarships: 'Scholarship resources', reports: 'Saved reports' }).map(([key, label]) => (
+                  <label key={key} className="flex justify-between p-4 rounded-xl border border-borderMuted">
+                    {label}
+                    <input type="checkbox" disabled={updating} checked={alerts[key]} onChange={event => {
+                      setNotice('');
+                      setAlerts({ ...alerts, [key]: event.target.checked });
+                    }} />
+                  </label>
+                ))}
+                <Button disabled={!alerts || updating} onClick={updateAlerts} icon={Save}>Save preferences</Button>
+                <p role="status">{notice}</p>
               </div>
             )}
 
@@ -297,20 +369,21 @@ export default function ProfileSettingsPage() {
               <div className="space-y-6">
                 <div>
                   <h2 className="font-serif text-2xl text-textPrimary mb-1">Data Governance & Export</h2>
-                  <p className="text-xs text-textSecondary mb-6">Manage your records in accordance with Indian DPDP principles.</p>
+                  <p className="text-xs text-textSecondary mb-6">Manage your saved records.</p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-background border border-borderMuted space-y-3">
-                  <h4 className="font-serif text-lg text-textPrimary">Download Archive Dossier</h4>
+                  <h4 className="font-serif text-lg text-textPrimary">Download your data</h4>
                   <p className="text-xs text-textSecondary leading-relaxed">
-                    Export a consolidated JSON and Markdown archive of all 8-step assessments, reasoning traces, and scholarship matches.
+                    Includes your profile, saved reports and mentor conversations. Keep the downloaded file private.
                   </p>
                   <button
-                    onClick={() => alert('Dossier telemetry package generated. Initiating download...')}
+                    onClick={downloadData} disabled={exporting}
                     className="px-4 py-2 rounded-full bg-surface hover:bg-surfaceLight border border-borderMuted text-xs font-mono uppercase tracking-wider text-textPrimary cursor-pointer"
                   >
-                    Request Full Export (.ZIP)
+                    {exporting ? 'Preparing...' : 'Download JSON'}
                   </button>
+                  {exportError && <p role="alert">{exportError}</p>}
                 </div>
 
                 <div className="p-5 rounded-2xl bg-red-50/60 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 space-y-3">
@@ -320,10 +393,10 @@ export default function ProfileSettingsPage() {
                   </div>
                   <h4 className="font-serif text-lg text-textPrimary">Delete Student Dossier & Account</h4>
                   <p className="text-xs text-textSecondary leading-relaxed">
-                    Permanently purges your student authentication credentials, saved assessments, and reasoning traces from our SQLite database. This action is irreversible.
+                    Removes your account, academic profile, saved reports, linked traces and mentor messages from the active database. Download a copy first if needed. Existing downloads and backups are outside this action.
                   </p>
                   <button
-                    onClick={() => setShowDeleteModal(true)}
+                    disabled={exporting} onClick={() => { setDeleteError(''); setShowDeleteModal(true); }}
                     className="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-mono uppercase tracking-wider cursor-pointer"
                   >
                     Delete Account
@@ -334,10 +407,11 @@ export default function ProfileSettingsPage() {
 
             {/* 5. Security & Password */}
             {activeTab === 'security' && (
-              <form onSubmit={handleSave} className="space-y-6">
+              <form onSubmit={changePassword} className="space-y-6">
+                {passwordError && <p role="alert">{passwordError}</p>}
                 <div>
-                  <h2 className="font-serif text-2xl text-textPrimary mb-1">Security & Cipher</h2>
-                  <p className="text-xs text-textSecondary mb-6">Maintain strict cryptographic hygiene for your student account.</p>
+                  <h2 className="font-serif text-2xl text-textPrimary mb-1">Change password</h2>
+                  <p className="text-xs text-textSecondary mb-6">Changing your password signs you out on all devices. Sign back in with your new password.</p>
                 </div>
 
                 <div className="space-y-4">
@@ -347,7 +421,7 @@ export default function ProfileSettingsPage() {
                     </label>
                     <input
                       type="password"
-                      value={currPassword}
+                      required autoComplete="current-password" value={currPassword}
                       onChange={(e) => setCurrPassword(e.target.value)}
                       placeholder="••••••••"
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
@@ -360,9 +434,9 @@ export default function ProfileSettingsPage() {
                     </label>
                     <input
                       type="password"
-                      value={newPassword}
+                      required autoComplete="new-password" value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="At least 8 characters"
+                      placeholder="15 to 128 characters"
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
                     />
                   </div>
@@ -373,7 +447,7 @@ export default function ProfileSettingsPage() {
                     </label>
                     <input
                       type="password"
-                      value={confirmPassword}
+                      required autoComplete="new-password" value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat new password"
                       className="w-full px-4 py-3 rounded-xl bg-background border border-borderMuted text-sm text-textPrimary focus:border-accent focus:outline-hidden"
@@ -382,8 +456,8 @@ export default function ProfileSettingsPage() {
                 </div>
 
                 <div className="pt-4 border-t border-borderMuted">
-                  <Button type="submit" variant="primary" size="md" icon={KeyRound}>
-                    Update Credentials
+                  <Button disabled={changing} type="submit" variant="primary" size="md" icon={KeyRound}>
+                    {changing ? 'Updating...' : 'Change password'}
                   </Button>
                 </div>
               </form>
@@ -395,32 +469,40 @@ export default function ProfileSettingsPage() {
       {/* Account Deletion Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-6 animate-fade-in">
-          <div className="max-w-md w-full bg-surface p-8 rounded-3xl border border-red-200 dark:border-red-900/50 shadow-2xl text-center">
+          <form onSubmit={deleteAccount} role="dialog" aria-modal="true" aria-label="Delete account"
+            className="max-w-md max-h-[90vh] overflow-auto w-full bg-surface p-8 rounded-3xl border border-red-200 dark:border-red-900/50 shadow-2xl text-center">
             <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
             <h3 className="font-serif text-2xl text-textPrimary mb-2">Confirm Account Deletion</h3>
             <p className="text-xs text-textSecondary leading-relaxed mb-6">
-              Are you certain you wish to purge all stored assessments and NIRF benchmarks? This action cannot be undone.
+              Delete {email} and sign out all sessions? This cannot be undone.
             </p>
+            <label className="block mb-4">Current password
+              <input required autoFocus type="password" name="password" autoComplete="current-password"
+                maxLength={128} className="w-full bg-background p-3 rounded-xl" />
+            </label>
+            <label className="block mb-4">Type DELETE to confirm
+              <input required name="confirmation" pattern="DELETE" autoComplete="off"
+                className="w-full bg-background p-3 rounded-xl" />
+            </label>
+            {deleteError && <p role="alert" className="mb-4">{deleteError}</p>}
             <div className="flex gap-3">
               <button
+                type="button" disabled={deleting}
                 onClick={() => setShowDeleteModal(false)}
                 className="flex-1 py-2.5 rounded-full bg-background border border-borderMuted text-xs font-mono uppercase tracking-wider"
               >
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  api.logout();
-                  window.location.href = '/';
-                }}
+                type="submit" disabled={deleting}
                 className="flex-1 py-2.5 rounded-full bg-red-600 text-white text-xs font-mono uppercase tracking-wider"
               >
-                Confirm Delete
+                {deleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 

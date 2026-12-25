@@ -45,16 +45,16 @@ export default function PrivacyPolicyPage() {
         <div className="max-w-3xl mb-12 pb-8 border-b border-borderMuted">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-borderMuted text-xs font-mono text-accent mb-4">
             <Shield className="w-3.5 h-3.5" />
-            <span>LEGAL DOSSIER • COMPLIANCE 2026</span>
+            <span>STUDENT PRIVACY</span>
           </div>
           <h1 className="font-serif text-4xl sm:text-5xl text-textPrimary leading-tight mb-4">
             Privacy Policy & Data Ethics
           </h1>
           <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-            CareerPilot operates with strict fiduciary restraint regarding Class 12 student data. This policy details how academic metrics, psychometric scores, and family financial constraints are processed and shielded from commercial marketing brokers.
+            This page describes how the current application handles student information.
           </p>
           <div className="mt-4 text-xs font-mono text-textMuted">
-            Last updated: September 2026
+            Review pending before public release
           </div>
         </div>
 
@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
               ))}
             </nav>
             <div className="mt-6 pt-6 border-t border-borderMuted/80 text-[11px] text-textMuted leading-normal">
-              Questions regarding minors (under 18) are prioritized by our Compliance Officer.
+              If you are under 18, review these details with a parent or guardian before sharing information.
             </div>
           </aside>
 
@@ -88,7 +88,7 @@ export default function PrivacyPolicyPage() {
                 1. Information We Collect
               </h2>
               <p className="mb-3">
-                When you create an account or initiate a counseling session, we collect identifiers including your full name, email address, password hash (SHA-256 with salting), and voluntary demographic indicators. We do not require national identity numbers (Aadhaar or PAN) for counseling evaluation. Because CareerPilot is 100% free for all students, we never request, collect, or store credit cards, bank accounts, or financial payment details.
+                Accounts store your name, email and a password hash. Avoid including identity documents or payment details in your answers.
               </p>
             </section>
 
@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
                 2. Academic & Stream Records
               </h2>
               <p className="mb-3">
-                Our Planner Agent processes self-reported academic metrics: board examination marks (Class 10/12 percentage), stream specialization (PCM, PCB, Commerce, Arts), preferred elective subjects, and intellectual affinities. These records are isolated per session and never sold to private coaching consortiums.
+                Assessments use the information you provide, including marks, interests, career goals, location preferences and budget.
               </p>
             </section>
 
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
                 3. Advisory Assessment Telemetry
               </h2>
               <p className="mb-3">
-                The evaluation scores produced by the Aptitude Agent (including alignment confidence ratios, reasoning traces, and degree recommendations) are stored to enable reproducible counseling dossiers. Students retain the right to delete historical evaluation runs at any time via Profile Settings.
+                The application saves assessment details, recommendations, reports and related processing records. Mentor conversations are also saved.
               </p>
             </section>
 
@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
                 4. Essential Cookies & Local State
               </h2>
               <p className="mb-3">
-                We use strictly functional cookies and sessionStorage to preserve your multi-step assessment draft so progress is not lost upon accidental browser refresh. Optional telemetry cookies can be toggled through our <a href="/cookies" className="text-accent underline">Cookie Preference Center</a>.
+                The browser uses session storage for sign-in and assessment data. Sign out on shared devices and remove any downloaded copies.
               </p>
             </section>
 
@@ -124,7 +124,7 @@ export default function PrivacyPolicyPage() {
                 5. Data Persistence & Cryptography
               </h2>
               <p className="mb-3">
-                Dossier records are committed to localized SQLite storage with encryption-at-rest. Communications with our FastAPI backend and Groq LLM inference pipelines are strictly routed via TLS 1.3 encrypted conduits.
+                The backend stores account and assessment records in SQLite. Encryption at rest and transport protections depend on the deployment.
               </p>
             </section>
 
@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
                 6. Third-Party Search & LLM Grounding
               </h2>
               <p className="mb-3">
-                Real-time admissions data is retrieved via Tavily Search using anonymized query vectors (e.g. "NIRF cutoffs B.Tech 2026"). No personal student identifiers are transmitted to third-party search engines or model providers.
+                When enabled, Groq and Tavily can receive model prompts or search queries derived from your inputs. Avoid entering sensitive personal details in free text.
               </p>
             </section>
 
@@ -142,7 +142,7 @@ export default function PrivacyPolicyPage() {
                 7. Student & Parental Rights
               </h2>
               <p className="mb-3">
-                Under Digital Personal Data Protection standards, students and guardians have the right to request an export of all recorded assessment sessions, rectify erroneous academic marks, or mandate complete deletion of their user profile.
+                In Settings you can update your academic profile, download a JSON copy of your profile, reports and mentor messages, or delete your account. Deletion covers linked records in the active database. Backup retention and external provider records are separate.
               </p>
             </section>
 
@@ -151,13 +151,8 @@ export default function PrivacyPolicyPage() {
                 8. Data Governance Contact
               </h2>
               <p className="mb-4">
-                To exercise your privacy rights or contact our designated Data Protection Officer, write to:
+                A verified privacy contact is pending. Use Settings for available account controls. Do not send sensitive information to unverified addresses.
               </p>
-              <div className="p-4 rounded-xl bg-surface border border-borderMuted font-mono text-xs text-textPrimary space-y-1">
-                <div>Office of Data Ethics • CareerPilot Educational Technologies</div>
-                <div>Email: privacy@careerpilot.advisory</div>
-                <div>Response SLA: Within 48 hours for student account queries</div>
-              </div>
             </section>
           </article>
         </div>

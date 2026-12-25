@@ -1,68 +1,18 @@
-#!/usr/bin/env python3
-"""
-Integration tests for the CareerPilot agent pipeline and DB layer.
-
-Run with: python -m pytest backend/test_agent_pipeline.py -v
-or directly: python backend/test_agent_pipeline.py
-"""
-import os
-import sys
+"""Run from backend with python -m pytest test_agent_pipeline.py."""
 import json
-import tempfile
-import shutil
 import sqlite3
-from pathlib import Path
+from contextlib import closing
 
-# Ensure we import from the backend directory
-sys.path.insert(0, str(Path(__file__).parent))
+import pytest
 
-# Use a temporary database for isolation
-TEST_DB = os.path.join(tempfile.gettempdir(), f"career_test_{os.getpid()}.db")
-
-# IMPORTANT: Do NOT set env vars or import the library here.
-# The test framework will set env vars and call setup_test_environment()
-# which handles module reload and global reinitialization.
-
-
-def cleanup_test_db():
-    """Remove or wipe the test database file."""
-    if os.path.exists(TEST_DB):
-        try:
-            with sqlite3.connect(TEST_DB) as conn:
-                for table in ("career_sessions", "mentor_messages", "interaction_traces"):
-                    conn.execute(f"DELETE FROM {table}")
-                conn.commit()
-        except Exception:
-            pass
-    for ext in ("", "-wal", "-shm"):
-        p = TEST_DB + ext
-        if os.path.exists(p):
-            try:
-                os.remove(p)
-            except Exception:
-                pass
-
-
-def setup_test_environment():
-    """Reset module-level caches and set up test env vars."""
-    # Set test env vars FIRST
-    os.environ["DATABASE_PATH"] = TEST_DB
-    os.environ["OFFLINE_MODE"] = "true"
-    os.environ["JWT_SECRET"] = "test-secret-for-pytest-only-1234567890"
-    # Remove the module from sys.modules so it gets freshly imported
-    if "careerpilot_agent_library" in sys.modules:
-        del sys.modules["careerpilot_agent_library"]
-    # Fresh import - will pick up the new env vars
-    import careerpilot_agent_library as cal
-    return cal
+pytestmark = [pytest.mark.offline, pytest.mark.workflow, pytest.mark.usefixtures("backend_context")]
 
 
 def test_database_init_and_schema():
     """CareerDatabase creates tables with correct schema."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
-    with sqlite3.connect(TEST_DB) as conn:
+    with closing(sqlite3.connect(cal.get_database_path())) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -93,11 +43,10 @@ def test_database_init_and_schema():
 
 def test_reinitialize_globals_works():
     """reinitialize_globals picks up the new DATABASE_PATH."""
-    cleanup_test_db()
-    cal = setup_test_environment()
-    # global_db should now point to TEST_DB
+    import careerpilot_agent_library as cal
+    # global_db should now point to cal.get_database_path()
     db = cal.global_db
-    assert db.db_path == TEST_DB, f"global_db.db_path={db.db_path}, expected {TEST_DB}"
+    assert db.db_path == cal.get_database_path(), f"global_db.db_path={db.db_path}, expected {cal.get_database_path()}"
 
     # Save a session
     state = {"profile": {"name": "Test", "stream": "PCM", "marks": "90%"}, "session_id": "test-global", "retry_count": 0, "interaction_log": [], "revision_notes": ""}
@@ -113,8 +62,7 @@ def test_reinitialize_globals_works():
 
 def test_save_load_session_preserves_created_at():
     """save_session does not overwrite created_at on update."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
 
     session_id = "test-session-1"
@@ -152,8 +100,7 @@ def test_save_load_session_preserves_created_at():
 
 def test_user_isolation_in_sessions():
     """Sessions are isolated by user_email."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
 
     # Create sessions for two different users
@@ -192,8 +139,7 @@ def test_user_isolation_in_sessions():
 
 def test_mentor_history_scoped_to_user():
     """Mentor history is strictly scoped to user_email."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
 
     # Save messages for two users
@@ -220,8 +166,7 @@ def test_mentor_history_scoped_to_user():
 
 def test_mentor_history_clear_scoped():
     """Clearing mentor history requires user_email scope."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
 
     db.save_mentor_message("session-1", "alice@test.com", "user", "Hello", "Career Mentor", [])
@@ -241,8 +186,7 @@ def test_mentor_history_clear_scoped():
 
 def test_find_latest_session_requires_user_email():
     """find_latest_session_by_user returns None if no identifying info given."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
 
     state: cal.CareerState = {
@@ -273,7 +217,7 @@ def test_find_latest_session_requires_user_email():
 
 def test_offline_llm_produces_valid_json():
     """LLMClient in offline mode returns parseable JSON for aptitude/guidance prompts."""
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     llm = cal.LLMClient()
 
     # Aptitude-style prompt
@@ -299,7 +243,7 @@ def test_offline_llm_produces_valid_json():
 
 def test_full_pipeline_offline():
     """End-to-end run_career_guidance in offline mode."""
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
 
     student = {
         "name": "Test Student",
@@ -335,7 +279,7 @@ def test_full_pipeline_offline():
 
 def test_pipeline_enforces_domain_exclusive_exams():
     """MBBS/PCB recommendations never include JEE; Engineering/PCM never include NEET."""
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
 
     student_pcb = {
         "name": "Med Student",
@@ -384,8 +328,7 @@ def test_pipeline_enforces_domain_exclusive_exams():
 
 def test_session_pruning():
     """Old sessions are pruned when MAX_SESSIONS_PER_USER is exceeded."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     # Temporarily lower the cap for testing
     original_cap = cal.CareerDatabase.MAX_SESSIONS_PER_USER
     cal.CareerDatabase.MAX_SESSIONS_PER_USER = 3
@@ -436,14 +379,13 @@ def test_rate_limiter_basic():
 
 def test_mentor_agent_empty_state():
     """CareerMentorAgent returns helpful message when no assessment exists."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
     llm = cal.LLMClient()
     search = cal.TavilySearchTool()
     mentor = cal.CareerMentorAgent(llm, db, search)
 
-    resp = mentor.chat("What should I study?", session_id=None, user_email="new@student.com")
+    resp = mentor.chat("What should I study?", session_id=None, user_id=1, user_email="new@student.com")
     assert resp["has_assessment"] is False
     assert "assessment first" in resp["response"].lower()
     assert "starters" in resp
@@ -453,8 +395,7 @@ def test_mentor_agent_empty_state():
 
 def test_mentor_agent_with_assessment():
     """CareerMentorAgent uses assessment context when session exists."""
-    cleanup_test_db()
-    cal = setup_test_environment()
+    import careerpilot_agent_library as cal
     db = cal.CareerDatabase()
     llm = cal.LLMClient()
     search = cal.TavilySearchTool()
@@ -476,57 +417,10 @@ def test_mentor_agent_with_assessment():
     session_id = result["session_id"]
 
     # Now ask the mentor
-    resp = mentor.chat("Why did you recommend this career?", session_id=session_id, user_email="mentor@test.com")
+    resp = mentor.chat("Why did you recommend this career?", session_id=session_id, user_id=1, user_email="mentor@test.com")
     assert resp["has_assessment"] is True
     assert resp["session_id"] == session_id
     assert "recommended_degree" in resp
     assert "starters" in resp
 
     print("✓ Mentor with assessment test passed")
-
-
-def run_all_tests():
-    """Run all tests in sequence."""
-    tests = [
-        test_database_init_and_schema,
-        test_save_load_session_preserves_created_at,
-        test_user_isolation_in_sessions,
-        test_mentor_history_scoped_to_user,
-        test_mentor_history_clear_scoped,
-        test_find_latest_session_requires_user_email,
-        test_offline_llm_produces_valid_json,
-        test_full_pipeline_offline,
-        test_pipeline_enforces_domain_exclusive_exams,
-        test_session_pruning,
-        test_rate_limiter_basic,
-        test_mentor_agent_empty_state,
-        test_mentor_agent_with_assessment,
-    ]
-
-    passed = 0
-    failed = 0
-
-    for test in tests:
-        try:
-            cleanup_test_db()
-            setup_test_environment()
-            test()
-            passed += 1
-        except Exception as e:
-            print(f"[FAIL] {test.__name__} FAILED: {e}")
-            import traceback
-            traceback.print_exc()
-            failed += 1
-        finally:
-            cleanup_test_db()
-
-    print(f"\n{'='*50}")
-    print(f"Tests run: {passed + failed}, Passed: {passed}, Failed: {failed}")
-    print(f"{'='*50}")
-
-    if failed > 0:
-        sys.exit(1)
-
-
-if __name__ == "__main__":
-    run_all_tests()

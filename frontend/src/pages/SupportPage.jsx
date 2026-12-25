@@ -24,22 +24,22 @@ export default function SupportPage() {
       id: 'assessment',
       icon: Compass,
       title: 'Assessment & Stream Matching',
-      desc: 'How the 4-agent LangGraph pipeline evaluates board marks and calculates aptitude fit.',
+      desc: 'A goal match adds four points, interest three and subject two. Each category counts once.',
       articles: [
-        'How does CareerPilot account for Class 12 board marks vs entrance exam marks?',
-        'Can I modify my favorite subjects and stream after generating a report?',
-        'What should I do if my calculated confidence score is under 65%?',
+        'Marks are separate from preference scores.',
+        'Retake your assessment to change the answers.',
+        'Try a project before committing to a direction.',
       ],
     },
     {
       id: 'admissions',
       icon: GraduationCap,
       title: 'University Cutoffs & State Quotas',
-      desc: 'NIRF accredited universities, home state quotas, and Central Universities.',
+      desc: 'Use the university bulletin for the exact admission year.',
       articles: [
-        'Which central universities accept CUET-UG scores?',
-        'How does CareerPilot factor in state domicile reservations?',
-        'Are private university scholarship criteria updated for 2026?',
+        'Check that the course accepts your exam.',
+        'Verify domicile requirements separately.',
+        'Exclude unconfirmed scholarships from your budget.',
       ],
     },
     {
@@ -48,9 +48,9 @@ export default function SupportPage() {
       title: 'Dossier Storage & A4 Export',
       desc: 'Saving reports, printing high-resolution summaries, and sharing with mentors.',
       articles: [
-        'How do I export my career guidance dossier as a clean A4 PDF?',
-        'Can I access previous assessment runs after signing out?',
-        'How can a school counselor request institutional access?',
+        'Use Print and select Save as PDF.',
+        'Sign back in to open recent reports.',
+        'Your private link requires your sign-in.',
       ],
     },
   ];
@@ -58,15 +58,15 @@ export default function SupportPage() {
   const popularFaqs = [
     {
       q: 'Is CareerPilot official counseling or an advisory recommendation?',
-      a: 'CareerPilot provides evidence-grounded academic advisory. While our algorithms query current NIRF rankings, NTA exam dates, and official cutoffs, final seat allotment is administered by state and central counseling bodies (JoSAA, MCC, CSAS, etc.).',
+      a: 'This is an exploration tool. Admission decisions belong to the institutions and counselling authorities.',
     },
     {
       q: 'How are family budgets mapped against college tuition fees?',
-      a: 'During Step 6 of the assessment, you declare an annual or 4-year tuition cap. Our Pathway Agent filters recommended government (subsidized) vs premier private institutions to prevent suggesting universities beyond your family financial parameters.',
+      a: 'Enter the annual costs from the institution in your report. The calculator subtracts confirmed aid and compares the result to your annual budget.',
     },
     {
       q: 'Can I test parallel backup degrees in other streams?',
-      a: 'Yes. At the conclusion of your dossier, the Guidance Agent automatically synthesizes two resilient backup career pathways (e.g. B.Sc Data Science alongside B.Tech Computer Science) so you are never reliant on a single entrance outcome.',
+      a: 'Retake the assessment with other interests and compare the suggested activities. Check each course prerequisite separately.',
     },
   ];
 
@@ -85,44 +85,8 @@ export default function SupportPage() {
             How can our advisory board assist you?
           </h1>
           <p className="text-sm sm:text-base text-textSecondary leading-relaxed">
-            Explore verified documentation on our 4-stage counseling architecture, entrance exam calendars, and student dossier management.
+            Find guidance on your assessment, saved reports and cost calculations.
           </p>
-        </div>
-
-        {/* Contact Support Channels */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-16">
-          <div className="p-6 rounded-2xl bg-surface border border-borderMuted flex items-start gap-4 hover:border-accent/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center flex-shrink-0">
-              <MessageSquare className="w-5 h-5 stroke-[1.75]" />
-            </div>
-            <div>
-              <h3 className="font-serif text-lg text-textPrimary mb-1">Student Desk</h3>
-              <p className="text-xs text-textSecondary mb-2">Live advisory inquiry channel for active Class 12 candidates.</p>
-              <span className="text-xs font-mono text-accent font-semibold">desk@careerpilot.advisory</span>
-            </div>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-surface border border-borderMuted flex items-start gap-4 hover:border-accent/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center flex-shrink-0">
-              <Phone className="w-5 h-5 stroke-[1.75]" />
-            </div>
-            <div>
-              <h3 className="font-serif text-lg text-textPrimary mb-1">Helpline Support</h3>
-              <p className="text-xs text-textSecondary mb-2">Mon–Sat, 9:00 AM – 6:00 PM IST for admission queries.</p>
-              <span className="text-xs font-mono text-textPrimary font-medium">+91 1800-266-4122</span>
-            </div>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-surface border border-borderMuted flex items-start gap-4 hover:border-accent/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center flex-shrink-0">
-              <BookOpen className="w-5 h-5 stroke-[1.75]" />
-            </div>
-            <div>
-              <h3 className="font-serif text-lg text-textPrimary mb-1">School Affiliations</h3>
-              <p className="text-xs text-textSecondary mb-2">Institutional toolkits and access for high school counselors.</p>
-              <span className="text-xs font-mono text-accent font-semibold">schools@careerpilot.advisory</span>
-            </div>
-          </div>
         </div>
 
         {/* Knowledge Categories */}
@@ -151,9 +115,9 @@ export default function SupportPage() {
                   </div>
                   <ul className="space-y-2 text-xs font-mono text-accent border-t border-borderMuted/60 pt-4">
                     {cat.articles.map((art, idx) => (
-                      <li key={idx} className="hover:underline cursor-pointer flex items-start gap-1.5">
+                      <li key={idx} className="flex items-start gap-1.5">
                         <span>&bull;</span>
-                        <span className="truncate">{art}</span>
+                        <span className="break-words">{art}</span>
                       </li>
                     ))}
                   </ul>

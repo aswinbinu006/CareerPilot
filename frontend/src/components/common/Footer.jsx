@@ -19,13 +19,13 @@ export default function Footer() {
                 </span>
               </Link>
               <p className="text-textSecondary text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
-                A deliberate, human-centric academic advisory architecture designed for Class 12 graduates facing cross-stream transitions across India. Grounded in NIRF data and verified entrance cutoffs.
+                A deliberate, human-centric academic advisory architecture designed for Class 12 graduates facing cross-stream transitions across India. Check current admissions details directly with the issuing authority.
               </p>
             </div>
 
             <div className="inline-flex items-center gap-2 text-xs font-mono text-accent bg-accent-light px-3 py-1.5 rounded border border-accent/20 self-start">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>NTA, NIRF & NSP Curricula Aligned</span>
+              <span>Check entry rules on official portals</span>
             </div>
           </div>
 

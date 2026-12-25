@@ -1,3 +1,10 @@
+# V2 setup
+
+Use the [current deployment guide](../docs/deployment.md) and [verification instructions](../docs/engineering/v2-validation.md). The following V1 notes are historical and do not describe the current defaults.
+
+<details>
+<summary>Archived V1 documentation</summary>
+
 # CareerPilot AI — Frontend Web Application
 
 > A high-performance, aesthetically refined Single Page Application (SPA) built with **React 18**, **Vite**, **Tailwind CSS**, **GSAP**, and **Lenis Scroll**.
@@ -129,3 +136,5 @@ To preview the production build locally:
 ```bash
 npm run preview
 ```
+
+</details>

@@ -85,6 +85,8 @@ export default function AssessmentPage() {
         if (isMounted) {
           setPreviousSessions(sessions || []);
         }
+      } catch {
+        if (isMounted) setPreviousSessions([]);
       } finally {
         if (isMounted) {
           setCheckingHistory(false);
@@ -187,6 +189,8 @@ export default function AssessmentPage() {
     setIsSubmitting(true);
     const submissionData = {
       ...formData,
+      request_id: crypto.randomUUID(),
+      consent: true,
       name: formData.name || currentUser?.name || 'Class 12 Student',
       user_email: currentUser?.email || '',
     };
@@ -265,9 +269,7 @@ export default function AssessmentPage() {
                   <span>Existing Recommended Degree</span>
                 </span>
                 <span className="font-semibold text-accent">
-                  {latestSession.confidence
-                    ? `${Math.round(latestSession.confidence * 100)}% Confidence`
-                    : 'Deliberated Verdict'}
+                  Saved assessment
                 </span>
               </div>
               <div>

@@ -37,7 +37,7 @@ export default function BackendStatusBar() {
         // Notify user via toast on first site visit detection or status transition
         if (!hasNotifiedToast.current || !wasDownRef.current) {
           showToast(
-            'Backend is down. The owner is working on the backend.',
+            'The server is unavailable. Please retry shortly.',
             'error',
             8000
           );
@@ -48,7 +48,7 @@ export default function BackendStatusBar() {
         if (wasDownRef.current) {
           // It was previously down, now restored!
           setRestored(true);
-          showToast('Backend connection restored! All AI services are operational.', 'success', 4000);
+          showToast('Connection to the server restored.', 'success', 4000);
           setTimeout(() => setRestored(false), 4500);
         }
         setIsDown(false);
@@ -62,7 +62,7 @@ export default function BackendStatusBar() {
 
       if (!hasNotifiedToast.current || !wasDownRef.current) {
         showToast(
-          'Backend is down. The owner is working on the backend.',
+          'The server is unavailable. Please retry shortly.',
           'error',
           8000
         );
@@ -89,7 +89,7 @@ export default function BackendStatusBar() {
         setLastCheckError(error || 'Server unavailable');
         if (!hasNotifiedToast.current || !wasDownRef.current) {
           showToast(
-            'Backend is down. The owner is working on the backend.',
+            'The server is unavailable. Please retry shortly.',
             'error',
             8000
           );
@@ -99,7 +99,7 @@ export default function BackendStatusBar() {
       } else if (serverDown === false && wasDownRef.current) {
         setIsDown(false);
         setRestored(true);
-        showToast('Backend connection restored! All AI services are operational.', 'success', 4000);
+        showToast('Connection to the server restored.', 'success', 4000);
         setTimeout(() => setRestored(false), 4500);
         wasDownRef.current = false;
       }
@@ -165,7 +165,7 @@ export default function BackendStatusBar() {
           <div className="flex flex-col text-left">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-red-700 dark:text-red-300 text-sm">
-                Backend is down. The owner is working on the backend.
+                The server is unavailable. Please retry shortly.
               </span>
               <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20">
                 <Wrench className="w-2.5 h-2.5" /> Maintenance In Progress

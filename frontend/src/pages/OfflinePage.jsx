@@ -1,40 +1,29 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
 import Button from '../components/common/Button';
 import MagneticButton from '../components/common/MagneticButton';
-import { WifiOff, RefreshCw, CheckCircle2, ShieldCheck } from 'lucide-react';
-import gsap from 'gsap';
+import { WifiOff, RefreshCw } from 'lucide-react';
+import { api } from '../services/api';
 
 export default function OfflinePage() {
   const [checking, setChecking] = useState(false);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [error, setError] = useState('');
   const cardRef = useRef(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
-  const handleRetry = () => {
+  const handleRetry = async () => {
     setChecking(true);
-    setTimeout(() => {
-      setChecking(false);
-      if (navigator.onLine) {
-        setIsOnline(true);
-        navigate(-1);
-      }
-    }, 1000);
+    setError('');
+    const result = await api.checkHealth();
+    setChecking(false);
+    if (result.status === 'healthy') {
+      if (window.history.state?.idx > 0) navigate(-1);
+      else navigate('/', { replace: true });
+    } else {
+      setError('The server is still unreachable. Please try again later.');
+    }
   };
 
   return (
@@ -59,18 +48,9 @@ export default function OfflinePage() {
           </h1>
 
           <p className="text-xs sm:text-sm text-textSecondary leading-relaxed mb-6">
-            We are currently unable to reach our FastAPI advisory engine or the Tavily university cutoff index. Your local assessment draft remains preserved in browser session memory.
+            Check your connection and retry to see if CareerPilot is reachable.
           </p>
-
-          <div className="p-4 rounded-xl bg-background border border-borderMuted text-xs font-mono text-left text-textSecondary space-y-1.5 mb-8">
-            <div className="flex items-center gap-2 text-accent">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Session Assessment Draft Cached</span>
-            </div>
-            <p className="text-[11px] text-textMuted leading-normal">
-              Reconnection will automatically resume your assessment without loss of inputted board marks.
-            </p>
-          </div>
+          {error && <p role="alert" className="mb-4">{error}</p>}
 
           <MagneticButton className="w-full">
             <Button

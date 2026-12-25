@@ -97,7 +97,7 @@ export default function TermsConditionsPage() {
                 2. Free Educational Access & Zero Monetization Policy
               </h2>
               <p className="text-textPrimary">
-                CareerPilot is 100% free of charge for all students, parents, and high school counselors. We do not operate paid tiers, subscriptions, paywalls, premium unlocked reports, or checkout obligations. All student dossiers, psychometric analyses, AI-powered roadmaps, and college cutoff matches are provided openly without financial cost or commercial solicitation.
+                You can use the student assessment and reports without submitting payment details.
               </p>
             </section>
 
@@ -106,7 +106,7 @@ export default function TermsConditionsPage() {
                 3. Student Responsibilities & Data Accuracy
               </h2>
               <p>
-                Our agentic models compute cutoff projections and recommendation confidence scores directly from your inputted board marks, stream affinities, and budgetary constraints. Providing fabricated marks or conflicting stream credentials directly impairs the reliability of the resulting career dossier.
+                The quality of the comparison depends on your inputs. The preference score measures keyword overlap and makes no prediction about exam results.
               </p>
             </section>
 
@@ -119,7 +119,7 @@ export default function TermsConditionsPage() {
                 4. AI-Generated Recommendations Disclaimer
               </h2>
               <p className="text-sm leading-relaxed mb-3">
-                CareerPilot utilizes an agentic ensemble (LangGraph, Groq Llama-3.3, and Tavily search) to synthesize academic recommendations. While our algorithms query current NIRF rankings, NTA exam dates, and state eligibility thresholds, recommendations constitute <strong>deliberative guidance rather than a guarantee of admission or employment</strong>.
+                CareerPilot suggests directions to explore. It cannot guarantee admission or employment.
               </p>
               <p className="text-xs text-textSecondary leading-relaxed">
                 Final university cutoffs are determined independently by respective university admission authorities (JoSAA, MCC, CSAS, CLAT Consortium). Students are advised to verify critical application deadlines on official government portals.
@@ -158,12 +158,8 @@ export default function TermsConditionsPage() {
                 8. Governing Jurisdiction & Contact
               </h2>
               <p className="mb-4">
-                These terms are governed by the laws of India. For disputes or contractual clarifications, contact:
+                Contact information is pending verification.
               </p>
-              <div className="p-4 rounded-xl bg-surface border border-borderMuted font-mono text-xs text-textPrimary space-y-1">
-                <div>Legal Advisory Cell • CareerPilot Technologies</div>
-                <div>Email: legal@careerpilot.advisory</div>
-              </div>
             </section>
           </article>
         </div>

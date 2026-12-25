@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test": "node --test tests/session.test.js",
+    "test:e2e": "playwright test",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
@@ -17,6 +19,7 @@
     "react-router-dom": "^6.23.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@vitejs/plugin-react": "^4.3.0",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.38",

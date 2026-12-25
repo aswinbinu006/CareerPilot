@@ -5,6 +5,9 @@ node_modules/
 
 # Testing
 coverage/
+test-results/
+playwright-report/
+.wrangler/
 
 # Production
 dist/
@@ -25,6 +28,13 @@ venv/
 env/
 .venv/
 *.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3-*
+*.backup
+*.pem
+*.key
 *.sqlite3
 
 # Editor directories and files

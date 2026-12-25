@@ -10,7 +10,7 @@ export default function ReportHeader({ sessionData }) {
   const name = sessionData?.student_name || 'Class 12 Graduate';
   const stream = sessionData?.stream || 'Academic Stream';
   const sessionId = sessionData?.session_id || 'CP-SESSION';
-  const dateStr = new Date().toLocaleDateString('en-IN', {
+  const dateStr = new Date(sessionData.created_at || Date.now()).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -22,7 +22,7 @@ export default function ReportHeader({ sessionData }) {
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-textSecondary uppercase tracking-widest mb-3">
             <span className="w-2 h-2 rounded-full bg-accent inline-block" />
-            <span>Official Academic & Career Dossier</span>
+            <span>Career exploration report</span>
           </div>
           <h1 className="font-serif text-4xl sm:text-5xl text-textPrimary tracking-tight mb-3">
             {name}
@@ -50,7 +50,7 @@ export default function ReportHeader({ sessionData }) {
             onClick={handlePrint}
             icon={Printer}
           >
-            Print Official PDF
+            Print report
           </Button>
         </div>
       </div>

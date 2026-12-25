@@ -18,3 +18,7 @@ env/
 
 # Logs
 *.log
+
+.pytest_cache/
+.coverage
+coverage.json

@@ -1,118 +1,150 @@
-import os
-import sys
+"""Independent JWT scenarios using disposable identities and in-process HTTP."""
 import datetime
-import urllib.request
-import urllib.error
-import json
+
 import jwt
+import pytest
 
-BASE_URL = "http://127.0.0.1:8000"
+pytestmark = [pytest.mark.offline, pytest.mark.security]
 
-# Read the JWT secret from the environment instead of hardcoding it.
-# A hardcoded secret here would leak into the git history and let anyone
-# forge valid session tokens. The backend's own JWT_SECRET is the source
-# of truth; tests must match it exactly.
-JWT_SECRET = os.environ.get("JWT_SECRET", "")
-if not JWT_SECRET:
-    raise RuntimeError(
-        "JWT_SECRET is not set. Run the test with the backend's JWT_SECRET "
-        "exported in the environment (e.g. `source backend/.env`)."
-    )
 
-def request(endpoint, method="GET", data=None):
-    url = f"{BASE_URL}{endpoint}"
-    headers = {"Content-Type": "application/json"}
-    body = json.dumps(data).encode("utf-8") if data is not None else None
-    req = urllib.request.Request(url, data=body, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req) as response:
-            res_data = response.read().decode("utf-8")
-            return response.status, json.loads(res_data)
-    except urllib.error.HTTPError as e:
-        res_data = e.read().decode("utf-8")
-        try:
-            return e.code, json.loads(res_data)
-        except Exception:
-            return e.code, {"detail": res_data}
+def test_signup(registered_student):
+    assert len(registered_student["token"].split(".")) == 3
 
-def run_tests():
-    print("=== STARTING AUTH JWT & BCRYPT VERIFICATION TESTS ===")
-    test_email = f"test_jwt_{int(datetime.datetime.now().timestamp())}@careerpilot.edu"
-    test_password = "SecurePassword@123"
-    test_name = "JWT Student"
 
-    # Test 1: Signup
-    print("\n[Test 1] POST /auth/signup...")
-    status, res = request("/auth/signup", method="POST", data={
-        "email": test_email,
-        "password": test_password,
-        "name": test_name
+@pytest.mark.parametrize("valid", [True, False], ids=["correct", "incorrect"])
+def test_login(client, student, registered_student, valid):
+    response = client.post("/auth/login", json={
+        "email": student["email"],
+        "password": student["password"] if valid else "incorrect-password",
     })
-    print(f"Status: {status}, Response: {res}")
-    assert status == 200, f"Expected 200, got {status}"
-    token = res.get("token")
-    assert token and len(token.split(".")) == 3, f"Expected 3-part JWT token, got: {token}"
-    print("[PASS] Signup succeeded with valid JWT token.")
+    assert response.status_code == (200 if valid else 401)
+    if valid:
+        assert len(response.json()["token"].split(".")) == 3
 
-    # Test 2: Login with correct password
-    print("\n[Test 2] POST /auth/login with valid password...")
-    status, res = request("/auth/login", method="POST", data={
-        "email": test_email,
-        "password": test_password
-    })
-    print(f"Status: {status}, Response: {res}")
-    assert status == 200, f"Expected 200, got {status}"
-    login_token = res.get("token")
-    assert login_token and len(login_token.split(".")) == 3
-    print("[PASS] Login succeeded with valid JWT token.")
 
-    # Test 3: Login with invalid password
-    print("\n[Test 3] POST /auth/login with wrong password...")
-    status, res = request("/auth/login", method="POST", data={
-        "email": test_email,
-        "password": "WrongPassword!456"
-    })
-    print(f"Status: {status}, Detail: {res.get('detail')}")
-    assert status == 401, f"Expected 401, got {status}"
-    print("[PASS] Wrong password correctly rejected with 401.")
+@pytest.mark.parametrize("case", ["valid", "tampered", "expired", "mismatched"])
+def test_validate(client, student, registered_student, backend_context, case):
+    email = student["email"]
+    token = registered_student["token"]
+    if case == "tampered":
+        payload, signature = token.rsplit(".", 1)
+        token = payload + "." + ("A" if signature[0] != "A" else "B") + signature[1:]
+    elif case == "expired":
+        claims = jwt.decode(token, backend_context.signing_key, algorithms=["HS256"], audience="careerpilot-api")
+        claims["exp"] = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)
+        token = jwt.encode(claims, backend_context.signing_key, algorithm="HS256")
+    elif case == "mismatched":
+        email = "another@example.invalid"
 
-    # Test 4: Validate valid token
-    print("\n[Test 4] GET /auth/validate with valid token...")
-    status, res = request(f"/auth/validate?email={urllib.parse.quote(test_email)}&token={urllib.parse.quote(token)}")
-    print(f"Status: {status}, Response: {res}")
-    assert status == 200, f"Expected 200, got {status}"
-    assert res.get("valid") is True
-    print("[PASS] Valid JWT session successfully validated.")
+    response = client.get("/auth/validate", params={"email": email},
+                          headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == (200 if case == "valid" else 401)
+    if case == "valid":
+        assert response.json()["valid"] is True
 
-    # Test 5: Validate tampered token
-    print("\n[Test 5] GET /auth/validate with tampered token...")
-    tampered_token = token[:-6] + "xxxxxx"
-    status, res = request(f"/auth/validate?email={urllib.parse.quote(test_email)}&token={urllib.parse.quote(tampered_token)}")
-    print(f"Status: {status}, Detail: {res.get('detail')}")
-    assert status == 401, f"Expected 401, got {status}"
-    print("[PASS] Tampered token correctly rejected with 401.")
 
-    # Test 6: Validate expired token
-    print("\n[Test 6] GET /auth/validate with expired token...")
-    expired_payload = {
-        "user_id": 9999,
-        "email": test_email,
-        "exp": datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)
-    }
-    expired_token = jwt.encode(expired_payload, JWT_SECRET, algorithm="HS256")
-    status, res = request(f"/auth/validate?email={urllib.parse.quote(test_email)}&token={urllib.parse.quote(expired_token)}")
-    print(f"Status: {status}, Detail: {res.get('detail')}")
-    assert status == 401, f"Expected 401, got {status}"
-    print("[PASS] Expired token correctly rejected with 401.")
+def test_header_only_and_required_claims(client, registered_student, backend_context):
+    token = registered_student["token"]
+    assert client.get("/auth/validate", params={"token": token}).status_code == 401
+    key = backend_context.signing_key
+    original = jwt.decode(token, key, algorithms=["HS256"], audience="careerpilot-api")
+    for field, value in [("exp", None), ("iat", None), ("sub", "999"), ("email", "other@example.invalid"),
+                         ("iss", "other"), ("aud", "other")]:
+        claims = original.copy()
+        if value is None:
+            del claims[field]
+        else:
+            claims[field] = value
+        altered = jwt.encode(claims, key, algorithm="HS256")
+        for path in ("/auth/validate", "/report"):
+            assert client.get(path, headers={"Authorization": "Bearer " + altered}).status_code == 401
 
-    # Test 7: Validate token with mismatched email
-    print("\n[Test 7] GET /auth/validate with mismatched email...")
-    status, res = request(f"/auth/validate?email=other_student@careerpilot.edu&token={urllib.parse.quote(token)}")
-    print(f"Status: {status}, Detail: {res.get('detail')}")
-    assert status == 401, f"Expected 401, got {status}"
-    print("[PASS] Mismatched email correctly rejected with 401.")
 
-    print("\nALL AUTH TESTS PASSED PERFECTLY!")
+def test_password_policy_and_full_length(client, student):
+    for weak in ("short", "a" * 20, "ab" * 65):
+        assert client.post("/auth/signup", json={**student, "password": weak}).status_code == 400
+    credentials = {**student, "password": "ab" * 40}
+    assert client.post("/auth/signup", json=credentials).status_code == 200
+    assert client.post("/auth/login", json={**credentials, "password": "ab" * 36}).status_code == 401
+    assert client.post("/auth/login", json=credentials).status_code == 200
 
-if __name__ == "__main__":
-    run_tests()
+
+def test_legacy_password_upgrade(client, backend_context, student):
+    import sqlite3
+    from contextlib import closing
+    from passlib.hash import bcrypt
+    import main
+
+    with closing(sqlite3.connect(backend_context.database_path())) as db:
+        db.execute("INSERT INTO users(name,email,password_hash) VALUES (?,?,?)",
+                   (student["name"], student["email"], bcrypt.hash("older-test")))
+        db.commit()
+        assert client.post("/auth/login", json={**student, "password": "older-test"}).status_code == 200
+        stored = db.execute("SELECT password_hash FROM users").fetchone()[0]
+        assert main.PASSWORDS.identify(stored) == "bcrypt_sha256"
+        assert main.PASSWORDS.verify("older-test", stored)
+
+
+def test_login_limit_and_recovery(client, student, registered_student, monkeypatch):
+    import main
+    from types import SimpleNamespace
+
+    now = 100
+    monkeypatch.setattr(main, "time", SimpleNamespace(monotonic=lambda: now))
+    wrong = {**student, "password": "incorrect"}
+    unknown = client.post("/auth/login", json={**wrong, "email": "missing@example.invalid"})
+    assert unknown.status_code == 401
+    for _ in range(5):
+        failure = client.post("/auth/login", json=wrong)
+        assert failure.status_code == 401 and failure.json() == unknown.json()
+    assert client.post("/auth/login", json=student).status_code == 423
+    now += 1801
+    assert client.post("/auth/login", json=student).status_code == 200
+    assert client.post("/auth/login", json=student).status_code == 200
+
+
+def test_ip_limits(client, student, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "SIGNUP_LIMITER", main.RateLimiter(0, 60))
+    monkeypatch.setattr(main, "LOGIN_LIMITER", main.RateLimiter(0, 60))
+    for path in ("/auth/login", "/auth/signup"):
+        assert client.post(path, json=student).status_code == 429
+
+
+def test_logout_revokes_only_current_session(client, registered_student, student):
+    first = {"Authorization": "Bearer " + registered_student["token"]}
+    login = client.post("/auth/login", json=student)
+    assert "no-store" in login.headers["cache-control"]
+    second = {"Authorization": "Bearer " + login.json()["token"]}
+    assert first != second
+    assert client.post("/auth/logout", headers=first).status_code == 200
+    for route in ("/report", "/auth/validate", "/mentor/history"):
+        assert client.get(route, headers=first).status_code == 401
+    assert client.get("/auth/validate", headers=second).status_code == 200
+    assert client.post("/auth/logout").status_code == 401
+
+
+@pytest.mark.parametrize("active", [False, True])
+def test_idle_expiration(client, registered_student, monkeypatch, active):
+    import main
+    from types import SimpleNamespace
+
+    headers = {"Authorization": "Bearer " + registered_student["token"]}
+    now = main.time.time()
+    monkeypatch.setattr(main, "time", SimpleNamespace(time=lambda: now))
+    now += 3000
+    assert client.get("/auth/validate", headers=headers).status_code == 200
+    if active:
+        assert client.post("/auth/activity", headers=headers).status_code == 204
+    now += 601
+    assert client.get("/report", headers=headers).status_code == (200 if active else 401)
+
+
+def test_token_minimization(client, registered_student, backend_context):
+    claims = jwt.decode(registered_student["token"], backend_context.signing_key,
+                        algorithms=["HS256"], audience="careerpilot-api")
+    assert "email" not in claims and "name" not in claims
+    assert claims["exp"] - claims["iat"] == 86400
+    claims.pop("jti")
+    old = jwt.encode(claims, backend_context.signing_key, algorithm="HS256")
+    assert client.get("/auth/validate", headers={"Authorization": "Bearer " + old}).status_code == 401

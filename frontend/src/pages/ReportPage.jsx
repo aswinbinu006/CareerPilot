@@ -5,12 +5,11 @@ import Footer from '../components/common/Footer';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import EmptyState from '../components/common/EmptyState';
 import ErrorState from '../components/common/ErrorState';
+import Exploration from '../components/report/Exploration';
 import ReportHeader from '../components/report/ReportHeader';
 import BestCareerMatch from '../components/report/BestCareerMatch';
 import WhyThisFits from '../components/report/WhyThisFits';
-import EntranceExams from '../components/report/EntranceExams';
-import CollegesList from '../components/report/CollegesList';
-import ScholarshipsList from '../components/report/ScholarshipsList';
+import ResearchSources from '../components/report/ResearchSources';
 import RoadmapTimeline from '../components/report/RoadmapTimeline';
 import SkillsRoadmap from '../components/report/SkillsRoadmap';
 import BackupOptions from '../components/report/BackupOptions';
@@ -36,16 +35,7 @@ export default function ReportPage() {
       setLoading(true);
       setError(null);
 
-      // Check session cache first for instant load
-      try {
-        const cached = sessionStorage.getItem(`report_${sessionId}`);
-        if (cached && isMounted) {
-          setReportData(JSON.parse(cached));
-          setLoading(false);
-          return;
-        }
-      } catch {}
-
+      setReportData(null);
       try {
         const result = await api.getReport(sessionId);
         if (isMounted) {
@@ -131,7 +121,7 @@ export default function ReportPage() {
             <div className="flex items-center gap-3">
               <CopyButton
                 text={window.location.href}
-                label="Share Report"
+                label="Copy private link"
                 successLabel="Report Link Copied"
               />
 
@@ -158,7 +148,7 @@ export default function ReportPage() {
           <ErrorState
             title="Dossier Retrieval Failed"
             message={error}
-            onRetry={fetchReport}
+            onRetry={() => window.location.reload()}
           />
         ) : !reportData ? (
           <EmptyState
@@ -173,7 +163,10 @@ export default function ReportPage() {
             {/* 1. Header */}
             <ReportHeader sessionData={reportData} />
 
-            {/* 2. Best Career Match */}
+            {reportData.recommendation?.version === 2 ? (
+              <Exploration report={reportData} />
+            ) : <>
+            <p className="p-4 rounded-xl border border-borderMuted">Legacy report. Treat estimates and admission claims as unverified.</p>
             <BestCareerMatch
               recommendation={reportData.recommendation}
               confidence={reportData.confidence}
@@ -186,29 +179,7 @@ export default function ReportPage() {
               stream={reportData.stream}
             />
 
-            {/* 4. Entrance Exams */}
-            <EntranceExams
-              pathwayData={reportData.pathway_research}
-              markdownContent={reportData.report_markdown}
-              recommendation={reportData.recommendation}
-              stream={reportData.stream}
-            />
-
-            {/* 5. Recommended Colleges */}
-            <CollegesList
-              pathwayData={reportData.pathway_research}
-              markdownContent={reportData.report_markdown}
-              recommendation={reportData.recommendation}
-              stream={reportData.stream}
-            />
-
-            {/* 6. Scholarships & Aid */}
-            <ScholarshipsList
-              pathwayData={reportData.pathway_research}
-              markdownContent={reportData.report_markdown}
-              recommendation={reportData.recommendation}
-              stream={reportData.stream}
-            />
+            <ResearchSources pathway={reportData.pathway_research} />
 
             {/* 7. Four-Year Roadmap */}
             <RoadmapTimeline
@@ -231,9 +202,9 @@ export default function ReportPage() {
               stream={reportData.stream}
             />
 
-            {/* Official Footer Verification */}
+            </>}
             <div className="pt-8 mt-12 border-t border-borderMuted text-xs font-mono text-textMuted flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span>CareerPilot Educational Advisory • Grounded in NTA & NIRF Criteria</span>
+              <span>CareerPilot Educational Advisory • Private student report</span>
               <div className="flex items-center gap-2">
                 <span>Session ID:</span>
                 <CopyButton text={reportData.session_id} label={reportData.session_id} />

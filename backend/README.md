@@ -1,3 +1,10 @@
+# V2 setup
+
+Use the [current deployment guide](../docs/deployment.md) and [verification instructions](../docs/engineering/v2-validation.md). The following V1 notes are historical and do not describe the current defaults.
+
+<details>
+<summary>Archived V1 documentation</summary>
+
 # CareerPilot AI — Backend Architecture & API Documentation
 
 > The core intelligence layer of CareerPilot AI, featuring a self-contained multi-agent pipeline built on **LangGraph**, **Model Context Protocol (MCP)**, **Groq Llama-3.3-70B / Qwen**, **Tavily Search**, and **FastAPI**.
@@ -168,3 +175,5 @@ When deploying this backend to **Render** as a Python Web Service:
    - `GROQ_MODEL`: `llama-3.3-70b-versatile` or `qwen/qwen3.8-27b`
    - `TAVILY_API_KEY`: Your Tavily API key
    - `OFFLINE_MODE`: `false`
+
+</details>

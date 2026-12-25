@@ -11,34 +11,34 @@ export default function HowItWorks() {
   const steps = [
     {
       number: '01',
-      title: 'Planner Agent — Profile Intake & Verification',
-      role: 'Compassionate Student Counsellor',
+      title: 'Tell us what matters',
+      role: 'Your profile',
       description:
-        'Analyzes Class 12 board marks, favorite subjects, intellectual passions, and constraints. Structures the raw student context into a coherent academic profile and registers session memory in SQLite.',
+        'Describe your subjects, interests and goals. Add your marks, preferred location and budget for planning.',
       icon: UserCheck,
     },
     {
       number: '02',
-      title: 'Aptitude Agent — Psychometric & Stream Alignment',
-      role: 'Career Strategist & Evaluator',
+      title: 'See why a field matched',
+      role: 'Preference scoring',
       description:
-        'Evaluates academic readiness, determines the most fitting undergraduate degree, and computes a mathematical confidence score (0.0 to 1.0). If confidence falls below 0.65, our LangGraph router triggers a refinement loop.',
+        'The report shows each matched phrase and its weight. This measures overlap with your answers, not ability or admission chances.',
       icon: BrainCircuit,
     },
     {
       number: '03',
-      title: 'Pathway Agent — Real-time Admissions Grounding',
-      role: 'Educational Admissions Researcher',
+      title: 'Check the source',
+      role: 'Official references',
       description:
-        'Formulates targeted search parameters to query live entrance examination calendars (2025/2026), NIRF university rankings, fee structures, and verified central/state scholarship programs.',
+        'Open the cited authority for more context and check the current programme bulletin before applying.',
       icon: Search,
     },
     {
       number: '04',
-      title: 'Guidance Agent — Final Editorial Synthesis',
-      role: 'Master Academic Mentor',
+      title: 'Test a direction',
+      role: 'Next steps',
       description:
-        'Synthesizes all deliberations into a comprehensive, printable career dossier featuring target degrees, entrance roadmaps, emerging skill prerequisites, and resilient parallel backup plans.',
+        'Try a suggested activity, record your progress and calculate the annual cost using figures you have checked.',
       icon: FileText,
     },
   ];
@@ -94,9 +94,9 @@ export default function HowItWorks() {
       <span id="methodology" className="absolute -top-24 pointer-events-none" />
       <div ref={containerRef} className="max-w-7xl mx-auto px-6">
         <SectionHeader
-          tag="Agentic Architecture"
-          title="Four specialized minds. One coherent recommendation."
-          description="Unlike single-prompt conversational bots, CareerPilot coordinates four distinct agents via LangGraph. Each specialist contributes their domain expertise to form a verified career dossier."
+          tag="How it works"
+          title="From your answers to a practical next step"
+          description="See the reasoning, compare alternatives and check what you still need to verify."
           align="left"
         />
 

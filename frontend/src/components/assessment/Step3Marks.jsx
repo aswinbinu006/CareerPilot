@@ -20,7 +20,7 @@ export default function Step3Marks({ data, onChange, onNext }) {
           What are your Class 12 marks or percentage?
         </h2>
         <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-          Used to calculate entrance eligibility brackets, cutoff probability, and merit scholarship tiers.
+          Use an exact percentage for course comparisons or choose a range if your results are pending.
         </p>
       </div>
 

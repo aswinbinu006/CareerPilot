@@ -39,40 +39,29 @@ export default function AccountLockedPage() {
           </span>
 
           <h1 className="font-serif text-3xl text-textPrimary mb-3">
-            Account Access Suspended
+            Sign-in temporarily paused
           </h1>
 
           <p className="text-xs sm:text-sm text-textSecondary leading-relaxed mb-6">
-            Consecutive unsuccessful authentication attempts were detected from your network address. To protect your career dossier from unauthorized access, the account has been temporarily placed on hold.
+            Too many sign-in attempts were made for this email address. Please wait before trying again.
           </p>
 
           <div className="p-4 rounded-xl bg-background border border-borderMuted text-xs font-mono text-left text-textSecondary space-y-2 mb-8">
             <div className="flex justify-between">
               <span>Automatic Release:</span>
-              <span className="text-textPrimary font-semibold">30 Minutes</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Alternative Resolution:</span>
-              <span className="text-accent font-semibold">Password Reset Token</span>
+              <span className="text-textPrimary font-semibold">Up to 30 minutes</span>
             </div>
           </div>
 
           <div className="space-y-3">
             <MagneticButton className="w-full">
-              <Link to="/reset-password">
+              <Link to="/login">
                 <Button variant="primary" size="md" className="w-full justify-center">
-                  Initiate Secure Unlock
+                  Return to sign in
                 </Button>
               </Link>
             </MagneticButton>
 
-            <Link
-              to="/support"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline pt-1"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>Contact Identity Governance Desk</span>
-            </Link>
           </div>
         </div>
       </main>

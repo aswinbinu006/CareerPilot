@@ -21,6 +21,7 @@ import gsap from 'gsap';
 import { api } from '../../services/api';
 
 export default function FloatingContactButton() {
+  const [remember, setRemember] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
@@ -54,49 +55,29 @@ export default function FloatingContactButton() {
     const initChat = async () => {
       const user = api.getCurrentUser();
       const userEmail = user?.email ? user.email.toLowerCase().trim() : null;
-      const latestSessionId = userEmail
-        ? localStorage.getItem(`careerpilot_latest_session_id_${userEmail}`)
-        : null;
-
-      // 1. Fetch recent assessment session scoped strictly to current student
-      let activeSession = null;
+      if (!userEmail) return;
+      const reportId = window.location.pathname.match(/^\/report\/([^/]+)$/)?.[1];
+      let activeSession;
       try {
-        const res = await api.getRecentSessions(userEmail ? { user_email: userEmail } : {});
-        if (!isMounted) return;
-
-        const sessionsList = Array.isArray(res?.recent_sessions)
-          ? res.recent_sessions
-          : Array.isArray(res)
-          ? res
-          : [];
-
-        if (sessionsList.length > 0) {
-          if (latestSessionId) {
-            activeSession = sessionsList.find((s) => s.session_id === latestSessionId);
-          }
-          if (!activeSession && userEmail) {
-            activeSession = sessionsList.find(
-              (s) => s.user_email && s.user_email.toLowerCase().trim() === userEmail
-            );
-          }
-          if (!activeSession && user?.name) {
-            const uName = user.name.toLowerCase().trim();
-            activeSession = sessionsList.find(
-              (s) => s.student_name && s.student_name.toLowerCase().trim().includes(uName)
-            );
-          }
-          // For unauthenticated visitors, do NOT guess another student's session.
-          // Require the user to log in or take the assessment first.
+        if (reportId) {
+          const report = await api.getReport(reportId);
+          activeSession = { session_id: report.session_id, recommended_degree: report.recommendation.recommended_degree };
+        } else {
+          const { recent_sessions } = await api.getRecentSessions();
+          activeSession = recent_sessions?.[0];
         }
-      } catch (err) {
-        console.error('Failed to load recent session:', err);
+      } catch {
+        if (isMounted) setMessages([{ id: 'error', role: 'assistant', content: 'Could not load your report.' }]);
+        return;
       }
-
       if (!isMounted) return;
       setStudentSession(activeSession);
       setHasAssessment(!!activeSession);
-
-      const resolvedSessionId = activeSession?.session_id || (userEmail ? latestSessionId : null);
+      const resolvedSessionId = activeSession?.session_id;
+      if (!resolvedSessionId) {
+        setMessages([{ id: 'empty', role: 'assistant', content: 'Complete an assessment to use the report guide.' }]);
+        return;
+      }
 
       // 2. Fetch starters
       try {
@@ -138,11 +119,7 @@ export default function FloatingContactButton() {
                 role: 'assistant',
                 content: `Hello ${
                   user?.name?.split(' ')[0] || activeSession.student_name?.split(' ')[0] || 'there'
-                }! I am your **Career Mentor AI**.\n\nI have deliberated on your assessment for **${
-                  activeSession.recommended_degree
-                }** (${Math.round(
-                  (activeSession.confidence || 0.94) * 100
-                )}% confidence). Ask me why this recommendation was selected, request a study plan, compare careers, or explore verified colleges.`,
+                }! Your latest direction is **${activeSession.recommended_degree}**. Ask why it matched, compare options or plan a project.`,
                 agent_used: 'Career Mentor',
                 sources: [],
                 timestamp: 'Just now',
@@ -164,7 +141,7 @@ export default function FloatingContactButton() {
           }
         }
       } catch (err) {
-        console.error('Failed to load history:', err);
+        console.error('Failed to load history:');
       }
     };
 
@@ -199,13 +176,11 @@ export default function FloatingContactButton() {
 
   const handleSendMessage = async (textToSend) => {
     const text = (textToSend || inputMessage).trim();
-    if (!text || isTyping) return;
+    if (!text || isTyping || !studentSession?.session_id) return;
 
     const user = api.getCurrentUser();
-    const userEmail = user?.email ? user.email.toLowerCase().trim() : null;
-    const sessionId =
-      studentSession?.session_id ||
-      (userEmail ? localStorage.getItem(`careerpilot_latest_session_id_${userEmail}`) : null);
+    const sessionId = studentSession?.session_id;
+    if (!sessionId) return;
 
     const newUserMsg = {
       id: `user-${Date.now()}`,
@@ -219,7 +194,7 @@ export default function FloatingContactButton() {
     setIsTyping(true);
 
     try {
-      const response = await api.sendMentorMessage(text, sessionId, user?.email);
+      const response = await api.sendMentorMessage(text, sessionId, user?.email, remember);
       if (response) {
         if (response.has_assessment === false) {
           setHasAssessment(false);
@@ -262,10 +237,8 @@ export default function FloatingContactButton() {
 
   const handleClearHistory = async () => {
     const user = api.getCurrentUser();
-    const userEmail = user?.email ? user.email.toLowerCase().trim() : null;
-    const sessionId =
-      studentSession?.session_id ||
-      (userEmail ? localStorage.getItem(`careerpilot_latest_session_id_${userEmail}`) : null);
+    const sessionId = studentSession?.session_id;
+    if (!sessionId) return;
     try {
       await api.clearMentorHistory(sessionId, user?.email);
       setMessages([
@@ -365,9 +338,9 @@ export default function FloatingContactButton() {
       {/* Floating Bottom-Right Launcher Button */}
       <div ref={buttonRef} className="fixed bottom-6 right-6 z-40 no-print">
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => api.isAuthenticated() ? setIsOpen(!isOpen) : navigate('/login')}
           data-cursor="Advisory"
-          aria-label="Open Career Mentor AI"
+          aria-label="Open Report guide"
           className={`group flex items-center gap-2.5 px-4 py-3 rounded-full shadow-luxury hover:shadow-2xl border transition-all duration-300 active:scale-95 cursor-pointer ${
             isOpen
               ? 'bg-accent text-white border-accent'
@@ -378,7 +351,7 @@ export default function FloatingContactButton() {
             <Sparkles className="w-4 h-4 text-amber-300 stroke-[2] transition-transform duration-300 group-hover:rotate-12" />
           </div>
           <span className="text-xs font-mono font-medium tracking-wide max-w-0 overflow-hidden opacity-0 group-hover:max-w-xs group-hover:opacity-100 transition-all duration-300 ease-out whitespace-nowrap">
-            Career Mentor AI
+            Report guide
           </span>
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
         </button>
@@ -404,10 +377,10 @@ export default function FloatingContactButton() {
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="font-serif text-base font-semibold leading-none text-textPrimary">
-                    Career Mentor AI
+                    Report guide
                   </h4>
                   <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-[9px] uppercase tracking-wider font-semibold">
-                    Live
+                    Report based
                   </span>
                 </div>
                 <div className="text-[11px] font-mono text-textSecondary truncate max-w-[220px] mt-0.5">
@@ -481,10 +454,10 @@ export default function FloatingContactButton() {
                       <div className="mt-3 pt-2.5 border-t border-borderMuted/60 text-[10px] font-mono text-textSecondary">
                         <div className="flex items-center gap-1 text-accent font-semibold mb-1">
                           <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-                          <span>Verified Educational Grounding:</span>
+                          <span>Unverified search links</span>
                         </div>
                         <div className="space-y-1">
-                          {msg.sources.map((s, sIdx) => (
+                          {msg.sources.filter(s => /^https:\/\//i.test(s?.url)).map((s, sIdx) => (
                             <a
                               key={sIdx}
                               href={s.url}
@@ -550,7 +523,7 @@ export default function FloatingContactButton() {
               <div className="flex flex-col items-start">
                 <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] font-mono text-accent">
                   <Sparkles className="w-3 h-3 animate-spin" />
-                  <span>Deliberating with Multi-Agent Pipeline...</span>
+                  <span>Checking your report...</span>
                 </div>
                 <div className="p-3.5 rounded-2xl rounded-bl-xs bg-background border border-borderMuted flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-accent animate-bounce" />
@@ -587,6 +560,10 @@ export default function FloatingContactButton() {
 
           {/* Input Box Footer */}
           <div className="p-3 border-t border-borderMuted bg-background/90 shrink-0">
+            <label className="flex gap-2 text-xs mb-2">
+              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              Save new messages to my account
+            </label>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -595,7 +572,7 @@ export default function FloatingContactButton() {
               className="flex items-center gap-2 bg-surface border border-borderMuted rounded-2xl px-3 py-1.5 focus-within:border-accent transition-colors"
             >
               <input
-                ref={inputRef}
+                ref={inputRef} maxLength={2000}
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
@@ -605,7 +582,7 @@ export default function FloatingContactButton() {
               />
               <button
                 type="submit"
-                disabled={!inputMessage.trim() || isTyping}
+                disabled={!studentSession || !inputMessage.trim() || isTyping}
                 aria-label="Send message"
                 className="p-2 rounded-xl bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white disabled:opacity-40 transition-all active:scale-95 cursor-pointer"
               >
@@ -613,7 +590,7 @@ export default function FloatingContactButton() {
               </button>
             </form>
             <div className="flex items-center justify-between text-[9px] font-mono text-textSecondary px-1 pt-1.5">
-              <span>CareerPilot Career Mentor AI</span>
+              <span>CareerPilot Report guide</span>
               <span>Grounded in your assessment</span>
             </div>
           </div>

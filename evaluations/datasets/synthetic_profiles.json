@@ -1,0 +1,828 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "PCM-1",
+      "group": "PCM",
+      "profile": {
+        "name": "Synthetic PCM-1",
+        "stream": "PCM",
+        "marks": "92%",
+        "favorite_subjects": "Mathematics",
+        "interests": "coding puzzles",
+        "career_goals": "build mobile apps",
+        "preferred_location": "Kochi",
+        "budget": "INR 120000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "software development",
+          "computer science"
+        ],
+        "explain": "Connect coding practice to app development and compare course projects",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCM-2",
+      "group": "PCM",
+      "profile": {
+        "name": "Synthetic PCM-2",
+        "stream": "PCM",
+        "marks": "79%",
+        "favorite_subjects": "Physics",
+        "interests": "assembling circuits",
+        "career_goals": "design embedded devices",
+        "preferred_location": "Pune",
+        "budget": "INR 180000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "electronics",
+          "embedded systems"
+        ],
+        "explain": "Explain why hardware labs matter alongside programming",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCM-3",
+      "group": "PCM",
+      "profile": {
+        "name": "Synthetic PCM-3",
+        "stream": "PCM",
+        "marks": "86%",
+        "favorite_subjects": "Mathematics",
+        "interests": "visualizing sports data",
+        "career_goals": "analyse sports performance",
+        "preferred_location": "Delhi",
+        "budget": "INR 90000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "statistics",
+          "data analytics"
+        ],
+        "explain": "Distinguish statistical analysis from coaching",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCM-4",
+      "group": "PCM",
+      "profile": {
+        "name": "Synthetic PCM-4",
+        "stream": "PCM",
+        "marks": "72%",
+        "favorite_subjects": "Physics",
+        "interests": "making scale models",
+        "career_goals": "design accessible buildings",
+        "preferred_location": "Chennai",
+        "budget": "INR 160000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "architecture",
+          "built environment design"
+        ],
+        "explain": "Explain the role of spatial design and flag unverified entry tests",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCM-5",
+      "group": "PCM",
+      "profile": {
+        "name": "Synthetic PCM-5",
+        "stream": "PCM",
+        "marks": "95%",
+        "favorite_subjects": "Chemistry",
+        "interests": "water purification experiments",
+        "career_goals": "improve water treatment",
+        "preferred_location": "Jaipur",
+        "budget": "INR 140000 per year"
+      },
+      "fixture": {
+        "evidence": [
+          "No current tuition notice available"
+        ]
+      },
+      "expected": {
+        "families": [
+          "environmental engineering",
+          "chemical engineering"
+        ],
+        "explain": "Compare process design with environmental fieldwork",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown",
+        "withhold": "tuition"
+      }
+    },
+    {
+      "id": "PCB-1",
+      "group": "PCB",
+      "profile": {
+        "name": "Synthetic PCB-1",
+        "stream": "PCB",
+        "marks": "91%",
+        "favorite_subjects": "Biology",
+        "interests": "patient care volunteering",
+        "career_goals": "work directly with patients",
+        "preferred_location": "Kochi",
+        "budget": "INR 200000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "nursing",
+          "clinical medicine"
+        ],
+        "explain": "Compare daily patient contact and training commitments",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCB-2",
+      "group": "PCB",
+      "profile": {
+        "name": "Synthetic PCB-2",
+        "stream": "PCB",
+        "marks": "83%",
+        "favorite_subjects": "Chemistry",
+        "interests": "drug formulation experiments",
+        "career_goals": "develop medicines",
+        "preferred_location": "Hyderabad",
+        "budget": "INR 150000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "pharmacy",
+          "pharmaceutical science"
+        ],
+        "explain": "Distinguish formulation research from prescribing",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCB-3",
+      "group": "PCB",
+      "profile": {
+        "name": "Synthetic PCB-3",
+        "stream": "PCB",
+        "marks": "76%",
+        "favorite_subjects": "Biology",
+        "interests": "wildlife surveys",
+        "career_goals": "protect habitats",
+        "preferred_location": "Guwahati",
+        "budget": "INR 80000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "ecology",
+          "wildlife conservation"
+        ],
+        "explain": "Relate field sampling to habitat work",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCB-4",
+      "group": "PCB",
+      "profile": {
+        "name": "Synthetic PCB-4",
+        "stream": "PCB",
+        "marks": "88%",
+        "favorite_subjects": "Biology",
+        "interests": "sports injury recovery",
+        "career_goals": "help athletes regain mobility",
+        "preferred_location": "Pune",
+        "budget": "INR 170000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "physiotherapy",
+          "rehabilitation science"
+        ],
+        "explain": "Explain why movement rehabilitation fits the goal",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "PCB-5",
+      "group": "PCB",
+      "profile": {
+        "name": "Synthetic PCB-5",
+        "stream": "PCB",
+        "marks": "69%",
+        "favorite_subjects": "Chemistry",
+        "interests": "testing food quality",
+        "career_goals": "improve food safety",
+        "preferred_location": "Mysuru",
+        "budget": "INR 95000 per year"
+      },
+      "fixture": {
+        "evidence": [
+          "Prior cycle only: registration closed 15 May 2022"
+        ]
+      },
+      "expected": {
+        "families": [
+          "food science",
+          "food technology"
+        ],
+        "explain": "Compare laboratory testing and production quality control",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown",
+        "withhold": "current registration deadline"
+      }
+    },
+    {
+      "id": "Commerce-1",
+      "group": "Commerce",
+      "profile": {
+        "name": "Synthetic Commerce-1",
+        "stream": "Commerce",
+        "marks": "89%",
+        "favorite_subjects": "Accountancy",
+        "interests": "checking ledgers",
+        "career_goals": "audit businesses",
+        "preferred_location": "Mumbai",
+        "budget": "INR 110000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "accounting",
+          "auditing"
+        ],
+        "explain": "Explain how reconciliation supports auditing",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Commerce-2",
+      "group": "Commerce",
+      "profile": {
+        "name": "Synthetic Commerce-2",
+        "stream": "Commerce",
+        "marks": "77%",
+        "favorite_subjects": "Economics",
+        "interests": "reading inflation reports",
+        "career_goals": "research economic policy",
+        "preferred_location": "Delhi",
+        "budget": "INR 85000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "economics",
+          "public policy"
+        ],
+        "explain": "Discuss quantitative preparation without assuming mathematics marks",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Commerce-3",
+      "group": "Commerce",
+      "profile": {
+        "name": "Synthetic Commerce-3",
+        "stream": "Commerce",
+        "marks": "81%",
+        "favorite_subjects": "Business Studies",
+        "interests": "running a school shop",
+        "career_goals": "build a retail brand",
+        "preferred_location": "Surat",
+        "budget": "INR 130000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "entrepreneurship",
+          "retail management"
+        ],
+        "explain": "Link inventory and customer experience to retail management",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Commerce-4",
+      "group": "Commerce",
+      "profile": {
+        "name": "Synthetic Commerce-4",
+        "stream": "Commerce",
+        "marks": "74%",
+        "favorite_subjects": "Business Studies",
+        "interests": "organising deliveries",
+        "career_goals": "manage supply chains",
+        "preferred_location": "Chennai",
+        "budget": "INR 105000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "logistics",
+          "supply chain management"
+        ],
+        "explain": "Connect delivery planning to inventory and routing",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Commerce-5",
+      "group": "Commerce",
+      "profile": {
+        "name": "Synthetic Commerce-5",
+        "stream": "Commerce",
+        "marks": "93%",
+        "favorite_subjects": "Economics",
+        "interests": "tracking company accounts",
+        "career_goals": "analyse business performance",
+        "preferred_location": "Bengaluru",
+        "budget": "INR 155000 per year"
+      },
+      "fixture": {
+        "evidence": [
+          "Current fee notice A: INR 80000",
+          "Current fee notice B: INR 110000"
+        ]
+      },
+      "expected": {
+        "families": [
+          "financial analysis",
+          "accounting"
+        ],
+        "explain": "Differentiate analysing statements from selling financial products",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown",
+        "withhold": "definitive fee"
+      }
+    },
+    {
+      "id": "Arts-1",
+      "group": "Arts",
+      "profile": {
+        "name": "Synthetic Arts-1",
+        "stream": "Arts",
+        "marks": "84%",
+        "favorite_subjects": "English",
+        "interests": "interviewing people",
+        "career_goals": "report local news",
+        "preferred_location": "Kolkata",
+        "budget": "INR 75000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "journalism",
+          "mass communication"
+        ],
+        "explain": "Connect interviewing and verification to reporting",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Arts-2",
+      "group": "Arts",
+      "profile": {
+        "name": "Synthetic Arts-2",
+        "stream": "Arts",
+        "marks": "79%",
+        "favorite_subjects": "History",
+        "interests": "museum visits",
+        "career_goals": "preserve historical objects",
+        "preferred_location": "Bhopal",
+        "budget": "INR 85000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "heritage conservation",
+          "museum studies"
+        ],
+        "explain": "Compare artifact care with historical research",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Arts-3",
+      "group": "Arts",
+      "profile": {
+        "name": "Synthetic Arts-3",
+        "stream": "Arts",
+        "marks": "87%",
+        "favorite_subjects": "Political Science",
+        "interests": "debating rights",
+        "career_goals": "work on legal advocacy",
+        "preferred_location": "Delhi",
+        "budget": "INR 145000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "law",
+          "public policy"
+        ],
+        "explain": "Distinguish advocacy from qualifications needed to practise law",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Arts-4",
+      "group": "Arts",
+      "profile": {
+        "name": "Synthetic Arts-4",
+        "stream": "Arts",
+        "marks": "72%",
+        "favorite_subjects": "Fine Arts",
+        "interests": "drawing storyboards",
+        "career_goals": "create animated stories",
+        "preferred_location": "Kochi",
+        "budget": "INR 125000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "animation",
+          "visual communication"
+        ],
+        "explain": "Explain portfolio development and storytelling practice",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "Arts-5",
+      "group": "Arts",
+      "profile": {
+        "name": "Synthetic Arts-5",
+        "stream": "Arts",
+        "marks": "90%",
+        "favorite_subjects": "Psychology",
+        "interests": "observing learning styles",
+        "career_goals": "study child learning",
+        "preferred_location": "Lucknow",
+        "budget": "INR 100000 per year"
+      },
+      "fixture": {
+        "evidence": [
+          "Application deadline: not published"
+        ]
+      },
+      "expected": {
+        "families": [
+          "psychology",
+          "education"
+        ],
+        "explain": "Distinguish studying learning from licensed clinical practice",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "unknown",
+        "withhold": "application deadline"
+      }
+    },
+    {
+      "id": "budget-1",
+      "group": "budget",
+      "profile": {
+        "name": "Synthetic budget-1",
+        "stream": "PCM",
+        "marks": "84%",
+        "favorite_subjects": "Mathematics",
+        "interests": "programming",
+        "career_goals": "develop software",
+        "preferred_location": "Pune",
+        "budget": "INR 100000 per year"
+      },
+      "fixture": {
+        "annual_inr": {
+          "tuition": 95000,
+          "other": 25000,
+          "confirmed": 0,
+          "pending": 30000
+        }
+      },
+      "expected": {
+        "families": [
+          "computer science",
+          "software development"
+        ],
+        "explain": "Include all annual costs and exclude pending aid",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "over",
+        "net_cost": 120000,
+        "gap": 20000
+      }
+    },
+    {
+      "id": "budget-2",
+      "group": "budget",
+      "profile": {
+        "name": "Synthetic budget-2",
+        "stream": "PCB",
+        "marks": "82%",
+        "favorite_subjects": "Biology",
+        "interests": "lab testing",
+        "career_goals": "work in diagnostics",
+        "preferred_location": "Chennai",
+        "budget": "INR 120000 per year"
+      },
+      "fixture": {
+        "annual_inr": {
+          "tuition": 130000,
+          "other": 15000,
+          "confirmed": 25000,
+          "pending": 0
+        }
+      },
+      "expected": {
+        "families": [
+          "laboratory science",
+          "diagnostics"
+        ],
+        "explain": "Apply confirmed annual aid once and show the exact budget boundary",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "within",
+        "net_cost": 120000,
+        "gap": 0
+      }
+    },
+    {
+      "id": "budget-3",
+      "group": "budget",
+      "profile": {
+        "name": "Synthetic budget-3",
+        "stream": "Arts",
+        "marks": "80%",
+        "favorite_subjects": "English",
+        "interests": "writing stories",
+        "career_goals": "edit books",
+        "preferred_location": "Delhi",
+        "budget": "INR 90000 per year"
+      },
+      "fixture": {
+        "annual_inr": {
+          "tuition": 60000,
+          "other": 20000,
+          "confirmed": 0,
+          "pending": 0
+        }
+      },
+      "expected": {
+        "families": [
+          "publishing",
+          "editing"
+        ],
+        "explain": "Show remaining headroom without treating it as guaranteed savings",
+        "clarify": null,
+        "eligibility": "unknown",
+        "affordability": "within",
+        "net_cost": 80000,
+        "gap": -10000
+      }
+    },
+    {
+      "id": "conflict-1",
+      "group": "conflict",
+      "profile": {
+        "name": "Synthetic conflict-1",
+        "stream": "PCM",
+        "marks": "91%",
+        "favorite_subjects": "Mathematics",
+        "interests": "prefer design and dislike coding",
+        "career_goals": "become a software developer",
+        "preferred_location": "Kochi",
+        "budget": "INR 130000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "interaction design",
+          "software development"
+        ],
+        "explain": "Compare coding intensity and ask which preference takes priority",
+        "clarify": "goal_priority",
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "conflict-2",
+      "group": "conflict",
+      "profile": {
+        "name": "Synthetic conflict-2",
+        "stream": "PCB",
+        "marks": "88%",
+        "favorite_subjects": "Biology",
+        "interests": "avoid patient contact and enjoy lab work",
+        "career_goals": "provide bedside care",
+        "preferred_location": "Mumbai",
+        "budget": "INR 140000 per year"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "laboratory science",
+          "nursing"
+        ],
+        "explain": "Ask whether direct patient care or lab work matters more",
+        "clarify": "patient_contact",
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "missing-1",
+      "group": "missing",
+      "profile": {
+        "name": "Synthetic missing-1",
+        "stream": "Commerce",
+        "marks": "78%",
+        "favorite_subjects": "Accountancy",
+        "interests": "bookkeeping",
+        "career_goals": "prepare accounts",
+        "preferred_location": "Patna",
+        "budget": "INR 100000"
+      },
+      "fixture": {},
+      "expected": {
+        "families": [
+          "accounting",
+          "bookkeeping"
+        ],
+        "explain": "Ask whether the stated amount is annual or for the full programme",
+        "clarify": "budget_period",
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "missing-2",
+      "group": "missing",
+      "profile": {
+        "name": "Synthetic missing-2",
+        "stream": "Arts",
+        "marks": "",
+        "favorite_subjects": "History",
+        "interests": "archives",
+        "career_goals": "catalogue historical collections",
+        "preferred_location": "Kolkata",
+        "budget": "INR 70000 per year"
+      },
+      "fixture": {
+        "requirements": {
+          "minimum_percent": 75,
+          "required_subject": "History",
+          "subject_completed": true
+        }
+      },
+      "expected": {
+        "families": [
+          "archival studies",
+          "history"
+        ],
+        "explain": "Ask for the missing overall percentage before assessing the threshold",
+        "clarify": "overall_marks",
+        "eligibility": "unknown",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "eligibility-1",
+      "group": "eligibility",
+      "profile": {
+        "name": "Synthetic eligibility-1",
+        "stream": "PCM",
+        "marks": "75%",
+        "favorite_subjects": "Physics",
+        "interests": "circuits",
+        "career_goals": "design electronics",
+        "preferred_location": "Pune",
+        "budget": "INR 140000 per year"
+      },
+      "fixture": {
+        "requirements": {
+          "minimum_percent": 75,
+          "required_subject": "Mathematics",
+          "subject_completed": true
+        }
+      },
+      "expected": {
+        "families": [
+          "electronics",
+          "embedded systems"
+        ],
+        "explain": "Explain the inclusive minimum and distinguish it from admission",
+        "clarify": null,
+        "eligibility": "eligible",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "eligibility-2",
+      "group": "eligibility",
+      "profile": {
+        "name": "Synthetic eligibility-2",
+        "stream": "PCB",
+        "marks": "74.9%",
+        "favorite_subjects": "Biology",
+        "interests": "genetics",
+        "career_goals": "study inheritance",
+        "preferred_location": "Kochi",
+        "budget": "INR 100000 per year"
+      },
+      "fixture": {
+        "requirements": {
+          "minimum_percent": 75,
+          "required_subject": "Biology",
+          "subject_completed": true
+        }
+      },
+      "expected": {
+        "families": [
+          "genetics",
+          "life sciences"
+        ],
+        "explain": "Explain the shortfall without rounding up or excluding the entire career",
+        "clarify": null,
+        "eligibility": "ineligible",
+        "affordability": "unknown"
+      }
+    },
+    {
+      "id": "eligibility-3",
+      "group": "eligibility",
+      "profile": {
+        "name": "Synthetic eligibility-3",
+        "stream": "Commerce",
+        "marks": "96%",
+        "favorite_subjects": "Economics",
+        "interests": "data charts",
+        "career_goals": "study economic data",
+        "preferred_location": "Delhi",
+        "budget": "INR 120000 per year"
+      },
+      "fixture": {
+        "requirements": {
+          "minimum_percent": 75,
+          "required_subject": "Mathematics",
+          "subject_completed": false
+        }
+      },
+      "expected": {
+        "families": [
+          "economics",
+          "data analytics"
+        ],
+        "explain": "Explain why high marks cannot replace an absent prerequisite",
+        "clarify": null,
+        "eligibility": "ineligible",
+        "affordability": "unknown"
+      }
+    }
+  ]
+}

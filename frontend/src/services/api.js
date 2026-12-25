@@ -4,7 +4,8 @@
  * Handles authentication tokens, timeouts, network error states, and structured JSON parsing.
  */
 
-const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://careerpilot-backend-1-mja5.onrender.com';
+const rawBaseUrl = (import.meta.env?.DEV ? import.meta.env?.VITE_DEV_API_BASE_URL
+  : import.meta.env?.VITE_API_BASE_URL) || '/api';
 const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 class ApiError extends Error {
@@ -16,29 +17,81 @@ class ApiError extends Error {
   }
 }
 
-// Helper to access session storage (auto-cleared when tab/browser is closed)
-function getStoredToken() {
-  try {
-    return sessionStorage.getItem('careerpilot_token') || localStorage.getItem('careerpilot_token');
-  } catch {
-    return null;
+const SESSION = 'careerpilot_session_v2';
+let user = null;
+let version = 0;
+let lastPing = 0;
+
+function clearPrivateData(keepSession = false) {
+  for (const area of ['localStorage', 'sessionStorage']) {
+    try {
+      const store = window[area];
+      for (let i = store.length - 1; i >= 0; i--) {
+        const key = store.key(i);
+        if (key === SESSION && keepSession && area === 'sessionStorage') continue;
+        if (/^(careerpilot_(session_v2|token|user|last_active|active_profile|report|assessment_draft|completed_sessions|latest_session_id)(_|$)|report_(CP-|[a-f0-9]{8}-))/.test(key)) {
+          store.removeItem(key);
+        }
+      }
+    } catch { /* Storage may be unavailable. */ }
   }
 }
 
-function getStoredUser() {
+function session() {
   try {
-    const u = sessionStorage.getItem('careerpilot_user') || localStorage.getItem('careerpilot_user');
-    return u ? JSON.parse(u) : null;
+    const saved = JSON.parse(sessionStorage.getItem(SESSION));
+    const idle = Date.now() - saved?.active;
+    if (saved?.token && idle >= 0 && idle < 3600000 && saved.expires > Date.now()) return saved;
+  } catch {}
+  return null;
+}
+
+function revoke(token) {
+  if (!token) return;
+  return fetch(API_BASE_URL + '/auth/logout', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token }, keepalive: true, cache: 'no-store',
+  }).catch(() => null);
+}
+
+function reset(expired = false) {
+  version++;
+  user = null;
+  lastPing = 0;
+  clearPrivateData();
+  window.dispatchEvent(new Event('careerpilot_auth_changed'));
+  if (expired) window.dispatchEvent(new Event('careerpilot_expired'));
+}
+
+async function authenticate(endpoint, body) {
+  const result = await request(endpoint, { method: 'POST', body: JSON.stringify(body) });
+  const previous = session();
+  if (previous) revoke(previous.token);
+  clearPrivateData();
+  version++;
+  user = null;
+  const now = Date.now();
+  try {
+    sessionStorage.setItem(SESSION, JSON.stringify({
+      token: result.token, active: now, expires: now + 86400000,
+    }));
   } catch {
-    return null;
+    revoke(result.token);
+    throw new Error('Allow tab storage to sign in.');
   }
+  lastPing = now;
+  user = result.user;
+  window.dispatchEvent(new Event('careerpilot_auth_changed'));
+  return user;
 }
 
 async function request(endpoint, options = {}, timeoutMs = 90000) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-  const token = getStoredToken();
+  const start = version;
+  const publicCall = ['/auth/login', '/auth/signup', '/health', '/v2/demo', '/auth/reset/request',
+    '/auth/reset/confirm', '/auth/verify/confirm'].includes(endpoint);
+  const token = publicCall ? null : session()?.token;
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
@@ -49,6 +102,7 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
 
   try {
     const response = await fetch(url, {
+      cache: 'no-store',
       ...options,
       headers,
       signal: controller.signal,
@@ -64,11 +118,16 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
       data = await response.text();
     }
 
+    if (start !== version && endpoint !== '/health') {
+      if (publicCall && data?.token) revoke(data.token);
+      throw new ApiError('Session changed.', 409);
+    }
+    if (token && token !== session()?.token) {
+      reset(true);
+      throw new ApiError('Session expired.', 401);
+    }
     if (!response.ok) {
-      if (response.status === 401) {
-        // If unauthorized/unauthenticated, clear session state immediately
-        api.logout();
-      }
+      if (response.status === 401 && token) reset(true);
       if (response.status >= 500) {
         window.dispatchEvent(new CustomEvent('careerpilot_backend_status', {
           detail: { isDown: true, status: response.status, message: 'Server unavailable' }
@@ -111,18 +170,9 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
 }
 
 export const api = {
-  // Authentication Status Check
-  isAuthenticated: () => {
-    try {
-      const token = getStoredToken();
-      const user = getStoredUser();
-      return !!(token && user);
-    } catch {
-      return false;
-    }
-  },
-
-  getToken: () => getStoredToken(),
+  isAuthenticated: () => Boolean(user && session()),
+  getCurrentUser: () => session() ? user : null,
+  sessionVersion: () => version,
 
   // System Health
   checkHealth: async (timeoutMs = 6000) => {
@@ -141,237 +191,128 @@ export const api = {
     }
   },
 
-  // Authentication: Stored in sessionStorage so closing the tab immediately logs the user out
-  signup: async (userData) => {
-    const result = await request('/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-    if (result?.token) {
-      sessionStorage.setItem('careerpilot_token', result.token);
-      sessionStorage.setItem('careerpilot_user', JSON.stringify(result.user));
-      sessionStorage.setItem('careerpilot_last_active', Date.now().toString());
-      // Clean legacy localStorage and any un-namespaced session keys
-      localStorage.removeItem('careerpilot_token');
-      localStorage.removeItem('careerpilot_user');
-      localStorage.removeItem('careerpilot_latest_session_id');
-      localStorage.removeItem('careerpilot_completed_sessions');
-      localStorage.removeItem('careerpilot_completed_sessions_student.demo@careerpilot.edu');
-      window.dispatchEvent(new Event('careerpilot_auth_changed'));
+  signup: data => authenticate('/auth/signup', data),
+  login: data => authenticate('/auth/login', data),
+  verification: () => request('/auth/verification', {}, 10000),
+  demo: () => request('/v2/demo', {}, 10000),
+  getAlerts: () => request('/v2/alerts', {}, 10000),
+  saveAlerts: prefs => request('/v2/alerts', { method: 'POST', body: JSON.stringify(prefs) }, 10000),
+  accountLink: async (kind, payload) => {
+    const action = payload.token ? 'confirm' : 'request';
+    const result = await request('/auth/' + kind + '/' + action, {
+      method: 'POST', body: JSON.stringify(payload),
+    }, 15000);
+    if (result?.status !== (action === 'request' ? 'accepted' : 'completed')) {
+      throw new ApiError('Could not confirm your request.', 502);
     }
-    return result;
+    if (kind === 'reset' && action === 'confirm') reset();
   },
-
-  login: async (credentials) => {
-    const result = await request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(credentials),
-    });
-    if (result?.token) {
-      sessionStorage.setItem('careerpilot_token', result.token);
-      sessionStorage.setItem('careerpilot_user', JSON.stringify(result.user));
-      sessionStorage.setItem('careerpilot_last_active', Date.now().toString());
-      // Clean legacy localStorage and any un-namespaced session keys
-      localStorage.removeItem('careerpilot_token');
-      localStorage.removeItem('careerpilot_user');
-      localStorage.removeItem('careerpilot_latest_session_id');
-      localStorage.removeItem('careerpilot_completed_sessions');
-      localStorage.removeItem('careerpilot_completed_sessions_student.demo@careerpilot.edu');
-      window.dispatchEvent(new Event('careerpilot_auth_changed'));
-    }
-    return result;
+  changePassword: async (password, newPassword) => {
+    const result = await request('/auth/password', {
+      method: 'POST', body: JSON.stringify({ password, new_password: newPassword }),
+    }, 30000);
+    if (result?.status !== 'password_changed') throw new ApiError('Change unconfirmed.', 502);
+    reset();
   },
-
-  getStorageKey: (baseKey, user = null) => {
-    const u = user || getStoredUser();
-    if (u?.email) {
-      return `${baseKey}_${u.email.toLowerCase().trim()}`;
+  deleteAccount: async (password, confirmation) => {
+    const result = await request('/auth/delete', {
+      method: 'POST', body: JSON.stringify({ password, confirmation }),
+    }, 30000);
+    if (result?.status !== 'deleted') throw new ApiError('Deletion unconfirmed.', 502);
+    reset();
+  },
+  exportAccount: async () => {
+    const data = await request('/auth/export', { cache: 'no-store' }, 30000);
+    if (!data?.profile?.email || !Array.isArray(data.reports) || !Array.isArray(data.mentor_history)) {
+      throw new ApiError('Incomplete export.', 502);
     }
-    return baseKey;
+    return data;
+  },
+  getProfile: async () => {
+    const profile = await request('/auth/profile', { cache: 'no-store' }, 10000);
+    if (typeof profile?.name !== 'string' || typeof profile.email !== 'string' ||
+        profile.academic === undefined) throw new ApiError('Invalid profile response.', 502);
+    return profile;
+  },
+  saveProfile: async ({ board, stream, marks }) => {
+    const result = await request('/auth/profile', {
+      method: 'POST', body: JSON.stringify({ board, stream, marks }),
+    }, 10000);
+    const saved = result?.academic;
+    if (!saved || saved.board !== board || saved.stream !== stream || saved.marks !== marks) {
+      throw new ApiError('Profile update was not confirmed.', 502);
+    }
+    return saved;
   },
 
   logout: () => {
-    try {
-      const u = getStoredUser();
-      const userEmail = u?.email ? u.email.toLowerCase().trim() : null;
-      sessionStorage.removeItem('careerpilot_token');
-      sessionStorage.removeItem('careerpilot_user');
-      sessionStorage.removeItem('careerpilot_last_active');
-      sessionStorage.removeItem('careerpilot_active_profile');
-      localStorage.removeItem('careerpilot_token');
-      localStorage.removeItem('careerpilot_user');
-      localStorage.removeItem('careerpilot_latest_session_id');
-      localStorage.removeItem('careerpilot_completed_sessions');
-      if (userEmail) {
-        localStorage.removeItem(`careerpilot_latest_session_id_${userEmail}`);
-        localStorage.removeItem(`careerpilot_completed_sessions_${userEmail}`);
-        sessionStorage.removeItem(`careerpilot_assessment_draft_${userEmail}`);
-      }
-      window.dispatchEvent(new Event('careerpilot_auth_changed'));
-    } catch {}
+    const token = session()?.token;
+    reset();
+    return revoke(token);
   },
 
-  getCurrentUser: () => getStoredUser(),
-
-  // Validates user presence against backend SQLite database
-  validateSession: async () => {
-    const user = getStoredUser();
-    const token = getStoredToken();
-    if (!user && !token) return false;
-
+  restoreSession: async () => {
+    clearPrivateData(true);
+    if (!session()) return clearPrivateData();
+    const start = version;
     try {
-      const emailParam = encodeURIComponent(user?.email || '');
-      // Send token in Authorization header (preferred); the backend still accepts
-      // the query string for legacy compatibility but headers don't end up in logs/history.
-      const res = await request(`/auth/validate?email=${emailParam}`, {
-        method: 'GET',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      }, 5000);
-      if (res && res.valid) {
-        return true;
-      }
-    } catch (err) {
-      // User not in DB (e.g., cleared database) -> log out immediately
-      api.logout();
-      return false;
+      const result = await request('/auth/validate', {}, 10000);
+      if (start === version && result.valid) user = result.user;
+    } catch {
+      if (start === version) reset();
     }
-    return false;
+  },
+
+  checkSession: (validate = false) => {
+    if (!user) return;
+    if (!session()) return reset(true);
+    if (validate) request('/auth/validate', {}, 5000).catch(() => {});
+  },
+
+  recordActivity: () => {
+    if (!user) return;
+    const saved = session();
+    if (!saved) return reset(true);
+    const now = Date.now();
+    if (now - saved.active < 1000) return;
+    saved.active = now;
+    sessionStorage.setItem(SESSION, JSON.stringify(saved));
+    if (now - lastPing >= 60000) {
+      lastPing = now;
+      request('/auth/activity', { method: 'POST' }, 5000).catch(() => {});
+    }
   },
 
   // Assessment & Report
   startAssessment: (studentProfile) =>
-    request('/assessment', {
+    request('/v2/assessments', {
       method: 'POST',
       body: JSON.stringify(studentProfile),
     }, 120000), // 120s timeout for full multi-agent deliberation
 
-  getReport: async (sessionId) => {
-    try {
-      return await request(`/report/${sessionId}?format=json`, { method: 'GET' });
-    } catch (err) {
-      // Fallback to local session storage cache if server is offline.
-      // The cache key is scoped to the current user's email to prevent
-      // cross-user leakage when localStorage is shared.
-      try {
-        const user = getStoredUser();
-        const userKey = user?.email
-          ? `careerpilot_report_${user.email.toLowerCase().trim()}_${sessionId}`
-          : `careerpilot_report_${sessionId}`;
-        const cached = localStorage.getItem(userKey);
-        if (cached) return JSON.parse(cached);
-      } catch {}
-      throw err;
-    }
-  },
+  // Never bypass server authorization with a locally cached report.
+  getReport: (sessionId) =>
+    request(`/report/${encodeURIComponent(sessionId)}?format=json`, { cache: 'no-store' }),
 
-  getRecentSessions: async (params = {}) => {
-    try {
-      const currentUser = getStoredUser();
-      const email = params?.user_email || currentUser?.email || '';
-      const qs = email ? `?user_email=${encodeURIComponent(email)}` : '';
-      return await request(`/report${qs}`, { method: 'GET' }, 8000);
-    } catch (err) {
-      // Return empty array gracefully instead of throwing unhandled error
-      return [];
-    }
-  },
+  getRecentSessions: () => request('/report', { cache: 'no-store' }, 8000),
 
-  // Strictly user-isolated session retrieval: only returns assessments for the authenticated user
-  getUserSessions: async (user = null) => {
-    const currentUser = user || getStoredUser();
-    if (!currentUser?.email && !currentUser?.name) {
-      return [];
-    }
-
-    let sessions = [];
-
-    // 1. Check live backend SQLite sessions strictly matching this authenticated student
-    try {
-      const res = await api.getRecentSessions({ user_email: currentUser.email });
-      const list = Array.isArray(res?.recent_sessions)
-        ? res.recent_sessions
-        : Array.isArray(res)
-        ? res
-        : [];
-
-      const userEmail = (currentUser.email || '').toLowerCase().trim();
-      const userName = (currentUser.name || '').toLowerCase().trim();
-
-      const matched = list.filter((s) => {
-        const sEmail = (s.user_email || '').toLowerCase().trim();
-        const sName = (s.student_name || '').toLowerCase().trim();
-        if (userEmail && sEmail && sEmail === userEmail) return true;
-        if (userName && sName && sName === userName) return true;
-        return false;
-      });
-
-      if (matched.length > 0) {
-        sessions.push(...matched);
-      }
-    } catch (e) {
-      console.warn('Backend session fetch failed:', e);
-    }
-
-    // 2. User-specific local storage ONLY for this user's email
-    if (currentUser?.email) {
-      try {
-        const userKey = `careerpilot_completed_sessions_${currentUser.email.toLowerCase().trim()}`;
-        const localStored = JSON.parse(localStorage.getItem(userKey) || '[]');
-        if (Array.isArray(localStored)) {
-          localStored.forEach((item) => {
-            if (!sessions.some((s) => s.session_id === item.session_id)) {
-              sessions.push(item);
-            }
-          });
-        }
-      } catch {}
-    }
-
-    // 3. Enrich sessions with cached report details if degree or stream is missing/generic
-    sessions = sessions.map((s) => {
-      let enriched = { ...s };
-      try {
-        const cachedRaw =
-          sessionStorage.getItem(`report_${s.session_id}`) ||
-          localStorage.getItem(`careerpilot_report_${s.session_id}`);
-        if (cachedRaw) {
-          const rep = JSON.parse(cachedRaw);
-          if (
-            !enriched.recommended_degree ||
-            enriched.recommended_degree === 'Career Guidance Dossier'
-          ) {
-            enriched.recommended_degree =
-              rep.recommendation?.recommended_degree ||
-              rep.degree ||
-              enriched.recommended_degree;
-          }
-          if (!enriched.stream || enriched.stream === 'Class 12 Advisory') {
-            enriched.stream =
-              rep.student_profile?.stream ||
-              rep.stream ||
-              enriched.stream;
-          }
-          if (!enriched.student_name || enriched.student_name === 'Class 12 Student') {
-            enriched.student_name =
-              rep.student_profile?.name ||
-              currentUser?.name ||
-              enriched.student_name;
-          }
-        }
-      } catch {}
-      return enriched;
-    });
-
-    return sessions;
+  getUserSessions: async () => {
+    const result = await api.getRecentSessions();
+    return result.recent_sessions;
   },
 
   // Career Mentor AI
-  sendMentorMessage: (message, sessionId = null, userEmail = null) =>
+  compareScenario: data => request('/v2/scenario', { method: 'POST', body: JSON.stringify(data) }),
+  saveProgress: (id, completed) => request('/v2/progress/' + encodeURIComponent(id), {
+    method: 'POST', body: JSON.stringify({ completed }),
+  }),
+  sendMentorMessage: (message, sessionId = null, userEmail = null, remember = false) =>
     request('/mentor/chat', {
       method: 'POST',
       body: JSON.stringify({
         message,
         session_id: sessionId,
+        remember,
         user_email: userEmail,
       }),
     }, 60000),
@@ -380,7 +321,6 @@ export const api = {
     try {
       const params = new URLSearchParams();
       if (sessionId) params.append('session_id', sessionId);
-      if (userEmail) params.append('user_email', userEmail);
       return await request(`/mentor/history?${params.toString()}`, { method: 'GET' }, 10000);
     } catch (err) {
       return { history: [] };
@@ -391,7 +331,6 @@ export const api = {
     try {
       const params = new URLSearchParams();
       if (sessionId) params.append('session_id', sessionId);
-      if (userEmail) params.append('user_email', userEmail);
       return await request(`/mentor/history?${params.toString()}`, { method: 'DELETE' }, 10000);
     } catch (err) {
       return { status: 'error' };
@@ -402,7 +341,6 @@ export const api = {
     try {
       const params = new URLSearchParams();
       if (sessionId) params.append('session_id', sessionId);
-      if (userEmail) params.append('user_email', userEmail);
       return await request(`/mentor/starters?${params.toString()}`, { method: 'GET' }, 10000);
     } catch (err) {
       return { starters: [] };

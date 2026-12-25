@@ -15,37 +15,58 @@ All core intelligence and state logic is strictly imported from careerpilot_agen
 """
 
 import os
+import logging
+from uuid import uuid4
 import sqlite3
 import datetime
 import time
 import threading
 from collections import defaultdict
-from typing import Optional, List
-from dotenv import load_dotenv  # type: ignore
+from typing import Optional, List, Literal
+from pydantic import Field
+from contextlib import closing, contextmanager
+from config import load_settings
+import account_mail
+import student_api
+import re
 import jwt  # type: ignore
-from passlib.hash import bcrypt  # type: ignore
+from passlib.context import CryptContext  # type: ignore
 
-from fastapi import FastAPI, HTTPException, Query, Request, Depends  # type: ignore
+from fastapi import FastAPI, HTTPException, Query, Request, Response, Depends  # type: ignore
 from fastapi.middleware.cors import CORSMiddleware  # type: ignore
-from fastapi.responses import PlainTextResponse  # type: ignore
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, PlainTextResponse  # type: ignore
 from pydantic import BaseModel, field_validator  # type: ignore
 
-# Ensure .env configuration is loaded
-env_backend = os.path.join(os.path.dirname(__file__), ".env")
-if os.path.exists(env_backend):
-    load_dotenv(dotenv_path=env_backend, override=True)
-else:
-    load_dotenv()
-
-# Secure JWT Configuration
-JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
-if not JWT_SECRET:
+JWT_SECRET = load_settings(api=True).signing_key
+if len(JWT_SECRET.encode("utf-8")) < 32:
     raise RuntimeError(
-        "CRITICAL SECURITY CONFIGURATION ERROR: 'JWT_SECRET' environment variable is not set. "
+        "CRITICAL SECURITY CONFIGURATION ERROR: 'JWT_SECRET' must contain at least 32 bytes. "
         "Set a high-entropy secret string in backend/.env before running the server."
     )
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
+SESSION_IDLE_SECONDS = 3600
+JWT_ISSUER = "careerpilot"
+JWT_AUDIENCE = "careerpilot-api"
+PASSWORDS = CryptContext(schemes=["bcrypt_sha256", "bcrypt"], deprecated=["bcrypt"])
+
+
+def issue_token(user_id: int) -> str:
+    now = datetime.datetime.now(datetime.timezone.utc)
+    expiry = now + datetime.timedelta(hours=JWT_EXPIRATION_HOURS)
+    session = uuid4().hex
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("DELETE FROM auth_sessions WHERE expires_at <= ? OR last_active <= ?",
+                     (now.timestamp(), now.timestamp() - SESSION_IDLE_SECONDS))
+        conn.execute("INSERT INTO auth_sessions (jti, user_id, last_active, expires_at) VALUES (?, ?, ?, ?)",
+                     (session, user_id, now.timestamp(), expiry.timestamp()))
+    return jwt.encode({
+        "iss": JWT_ISSUER, "aud": JWT_AUDIENCE, "sub": str(user_id),
+        "jti": session, "iat": now, "exp": expiry,
+    }, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
 
 # Import all core logic from our single-file agent library
 from careerpilot_agent_library import (
@@ -57,6 +78,9 @@ from careerpilot_agent_library import (
     global_search,
     global_mentor,
     run_career_mentor,
+    MentorSessionUnavailable,
+    SessionOwnerConflict,
+    authenticated_work,
     get_database_path,
     DATABASE_PATH,
 )
@@ -70,7 +94,7 @@ app = FastAPI(
 
 # Ensure Users table exists for real authentication
 def init_auth_db():
-    with sqlite3.connect(DATABASE_PATH()) as conn:
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
         cursor = conn.cursor()
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -81,6 +105,24 @@ def init_auth_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS academic_profiles (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                board TEXT NOT NULL,
+                stream TEXT NOT NULL,
+                marks REAL NOT NULL CHECK(marks BETWEEN 0 AND 100)
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                jti TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                last_active REAL NOT NULL,
+                expires_at REAL NOT NULL
+            )
+        """)
+        account_mail.init(conn)
+        student_api.init(conn)
         conn.commit()
 
 init_auth_db()
@@ -94,7 +136,7 @@ class AuthSignupInput(BaseModel):
     @classmethod
     def validate_email(cls, v: str) -> str:
         v = (v or "").strip().lower()
-        if not v or "@" not in v or "." not in v.split("@")[-1]:
+        if len(v) > 254 or not re.fullmatch(account_mail.EMAIL, v):
             raise ValueError("Please enter a valid email address.")
         return v
 
@@ -114,7 +156,7 @@ class AuthLoginInput(BaseModel):
     @classmethod
     def validate_email(cls, v: str) -> str:
         v = (v or "").strip().lower()
-        if not v or "@" not in v:
+        if not v or len(v) > 254 or "@" not in v:
             raise ValueError("Please enter a valid email address.")
         return v
 
@@ -129,34 +171,42 @@ class AuthLoginInput(BaseModel):
 def get_current_user(request: Request) -> dict:
     auth_header = request.headers.get("Authorization", "")
     token = None
-    if auth_header.startswith("Bearer "):
+    if auth_header[:7].lower() == "bearer ":
         token = auth_header[7:].strip()
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required. Please log in.")
 
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(
+            token, JWT_SECRET, algorithms=[JWT_ALGORITHM],
+            issuer=JWT_ISSUER, audience=JWT_AUDIENCE,
+            options={"require": ["sub", "jti", "exp", "iat", "iss", "aud"]},
+        )
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Session expired. Please log in again.")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid or tampered token. Access denied.")
 
-    token_email = (payload.get("email") or "").strip().lower()
-    token_user_id = payload.get("user_id")
+    subject = payload["sub"]
+    if (not isinstance(subject, str) or not subject.isascii() or not subject.isdecimal()
+            or len(subject) > 19 or int(subject) > 2**63 - 1 or not isinstance(payload["jti"], str)):
+        raise HTTPException(status_code=401, detail="Invalid account identity.")
 
-    with sqlite3.connect(DATABASE_PATH()) as conn:
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
         conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        user = None
-        if token_user_id:
-            cursor.execute("SELECT id, email, name FROM users WHERE id = ?", (token_user_id,))
-            user = cursor.fetchone()
-        if not user and token_email:
-            cursor.execute("SELECT id, email, name FROM users WHERE email = ?", (token_email,))
-            user = cursor.fetchone()
-
-    if not user:
-        raise HTTPException(status_code=401, detail="User account no longer found in database.")
+        now = time.time()
+        user = conn.execute("""
+            SELECT users.id, users.email, users.name FROM users
+            JOIN auth_sessions s ON s.user_id = users.id
+            WHERE users.id = ? AND s.jti = ? AND s.last_active > ? AND s.expires_at > ?
+        """, (int(subject), payload["jti"], now - SESSION_IDLE_SECONDS, now)).fetchone()
+        if not user or payload.get("email", user["email"]) != user["email"]:
+            raise HTTPException(status_code=401, detail="Session unavailable. Please sign in again.")
+        # Background validation must never keep an idle tab signed in.
+        if request.scope["route"].path not in ("/auth/validate", "/auth/logout"):
+            conn.execute("UPDATE auth_sessions SET last_active = MAX(last_active, ?) WHERE jti = ?",
+                         (now, payload["jti"]))
+    request.state.session_id = payload["jti"]
 
     return {
         "user_id": user["id"],
@@ -181,9 +231,14 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def allow(self, key: str) -> bool:
-        now = time.time()
+        now = time.monotonic()
         with self._lock:
             window_start = now - self.window_seconds
+            if key not in self._buckets and len(self._buckets) >= 10000:
+                for stale in [k for k, times in self._buckets.items() if times[-1] <= window_start]:
+                    del self._buckets[stale]
+                if len(self._buckets) >= 10000:
+                    return False
             self._buckets[key] = [t for t in self._buckets[key] if t > window_start]
             if len(self._buckets[key]) >= self.max_calls:
                 return False
@@ -195,8 +250,13 @@ class RateLimiter:
             self._buckets.pop(key, None)
 
 
+SIGNUP_LIMITER = RateLimiter(5, 600)
+LOGIN_LIMITER = RateLimiter(30, 600)
+ACCOUNT_LIMITER = RateLimiter(5, 1800)
 ASSESSMENT_LIMITER = RateLimiter(max_calls=10, window_seconds=3600)   # 10 assessments / hour
 MENTOR_LIMITER = RateLimiter(max_calls=60, window_seconds=3600)       # 60 mentor chats / hour
+
+account_mail.install(app, DATABASE_PATH, get_current_user, PASSWORDS, RateLimiter, ACCOUNT_LIMITER)
 
 
 def rate_limit(request: Request, limiter: RateLimiter, detail: str) -> None:
@@ -210,7 +270,7 @@ def rate_limit(request: Request, limiter: RateLimiter, detail: str) -> None:
 # Input Validation for the Assessment Intake
 # --------------------------------------------------------------------------- #
 VALID_STREAMS = {"PCM", "PCB", "Commerce", "Arts", "PCM (Physics, Chemistry, Maths)",
-                 "PCB (Physics, Chemistry, Biology)", "Commerce with Maths",
+                 "PCB (Physics, Chemistry, Biology)", "Commerce with Maths", "Commerce without Maths",
                  "Arts / Humanities"}
 MAX_FIELD_LENGTH = 500
 
@@ -233,8 +293,52 @@ def validate_assessment_fields(profile: dict) -> None:
     if stream not in VALID_STREAMS:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid stream '{stream}'. Must be one of: PCM, PCB, Commerce, Arts.",
+            detail="Invalid stream. Choose PCM, PCB, Commerce or Arts.",
         )
+
+student_api.install(app, global_db, DATABASE_PATH, get_current_user, validate_assessment_fields,
+                    rate_limit, ASSESSMENT_LIMITER, authenticated_work, StudentProfileInput)
+
+
+def _safe_access_log(record):
+    # Uvicorn passes the client address and full request target as arguments.
+    if isinstance(record.args, tuple) and len(record.args) == 5:
+        _, method, _, version, status = record.args
+        record.args = ("-", method, "/[private]", version, status)
+        return True
+    return False
+
+
+logging.getLogger("uvicorn.access").addFilter(_safe_access_log)
+logger = logging.getLogger("careerpilot.api")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request: Request, exc: RequestValidationError):
+    # Default validation errors can echo submitted values, including passwords.
+    return JSONResponse(status_code=422, content={"detail": "Check the required fields and their formats."})
+
+
+@app.middleware("http")
+async def safe_server_errors(request: Request, call_next):
+    try:
+        response = await call_next(request)
+        if request.url.path.startswith("/auth/") or request.headers.get("authorization"):
+            response.headers["Cache-Control"] = "private, no-store"
+        if response.status_code < 500:
+            return response
+        status = response.status_code
+    except Exception:
+        status = 500
+    reference = uuid4().hex
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    logger.error("Request failed route=%s status=%d reference=%s", route, status, reference)
+    return JSONResponse(
+        status_code=status,
+        headers={"Cache-Control": "no-store"},
+        content={"detail": f"Request failed. Please retry. Reference {reference}", "error_id": reference},
+    )
+
 
 # Enable CORS for the React frontend integration.
 # allow_origins MUST be an explicit list when allow_credentials=True. A wildcard
@@ -281,23 +385,19 @@ def health_check():
         "llm_live": global_llm.is_live,
         "llm_model": global_llm.model,
         "search_live": global_search.is_live,
-        "database": DATABASE_PATH
+        "email_available": account_mail.enabled()
     }
 
 
 @app.post("/auth/signup")
-def signup(data: AuthSignupInput):
-    """Registers a student user with email and salted bcrypt password hash."""
-    email = data.email.strip().lower()
-    if not email or "@" not in email:
-        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
-    if len(data.password) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters long.")
-    
-    # Securely hash password using bcrypt (automatic per-user random salt)
-    pwd_hash = bcrypt.hash(data.password)
+def signup(data: AuthSignupInput, request: Request):
+    rate_limit(request, SIGNUP_LIMITER, "Too many registrations. Try again later.")
+    email = data.email
+    if not 15 <= len(data.password) <= 128 or len(set(data.password.strip())) < 2:
+        raise HTTPException(status_code=400, detail="Use a varied passphrase of 15 to 128 characters.")
+    pwd_hash = PASSWORDS.hash(data.password)
     try:
-        with sqlite3.connect(DATABASE_PATH()) as conn:
+        with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)",
@@ -308,15 +408,7 @@ def signup(data: AuthSignupInput):
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="An account with this email already exists.")
     
-    # Issue cryptographically signed JWT valid for 24 hours
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    token_payload = {
-        "user_id": user_id,
-        "email": email,
-        "exp": now_utc + datetime.timedelta(hours=JWT_EXPIRATION_HOURS)
-    }
-    token = jwt.encode(token_payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
+    token = issue_token(user_id)
     return {
         "status": "success",
         "message": "Account created successfully.",
@@ -329,148 +421,187 @@ def signup(data: AuthSignupInput):
     }
 
 
-# Rate-limiting / Account Lockout Defense Configuration
-FAILED_LOGIN_ATTEMPTS: dict = {}
-MAX_FAILED_ATTEMPTS = 5
-LOCKOUT_DURATION_MINUTES = 30
-
-
 @app.post("/auth/login")
-def login(data: AuthLoginInput):
-    """Authenticates student user and returns signed JWT session token with lockout defense."""
-    email = data.email.strip().lower()
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
+def login(data: AuthLoginInput, request: Request):
+    rate_limit(request, LOGIN_LIMITER, "Too many login attempts. Try again later.")
+    email = data.email
+    if not ACCOUNT_LIMITER.allow(email):
+        raise HTTPException(status_code=423, detail="Account temporarily locked. Try again later.")
 
-    # 1. Check if account is currently under defensive security lockout
-    attempt_info = FAILED_LOGIN_ATTEMPTS.get(email)
-    if attempt_info:
-        locked_until = attempt_info.get("locked_until")
-        if locked_until and now_utc < locked_until:
-            remaining_mins = max(1, int((locked_until - now_utc).total_seconds() / 60))
-            raise HTTPException(
-                status_code=423,
-                detail=f"Account temporarily locked due to consecutive failed login attempts. Please try again after {remaining_mins} minutes or reset your password."
-            )
-        elif locked_until and now_utc >= locked_until:
-            # Lockout period expired; reset attempt counter
-            FAILED_LOGIN_ATTEMPTS.pop(email, None)
-
-    with sqlite3.connect(DATABASE_PATH()) as conn:
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
         conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
-        user = cursor.fetchone()
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        valid, replacement = False, None
+        if len(data.password) <= 128:
+            if user is None:
+                PASSWORDS.dummy_verify()
+            else:
+                stored = user["password_hash"]
+                # Legacy bcrypt ignores bytes after 72. Never migrate a truncated match.
+                if PASSWORDS.identify(stored) != "bcrypt" or len(data.password.encode()) <= 72:
+                    valid, replacement = PASSWORDS.verify_and_update(data.password, stored)
+        if not valid:
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        if replacement:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                         (replacement, user["id"], stored))
 
-        is_valid = False
-        if user:
-            try:
-                is_valid = bcrypt.verify(data.password, user["password_hash"])
-            except Exception:
-                is_valid = False
+    ACCOUNT_LIMITER.reset(email)
+    return {
+        "status": "success",
+        "message": "Logged in successfully.",
+        "token": issue_token(user["id"]),
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
+    }
 
-        if not is_valid:
-            # Increment failed attempt counter
-            entry = FAILED_LOGIN_ATTEMPTS.setdefault(email, {"count": 0, "locked_until": None})
-            entry["count"] += 1
-            if entry["count"] >= MAX_FAILED_ATTEMPTS:
-                entry["locked_until"] = now_utc + datetime.timedelta(minutes=LOCKOUT_DURATION_MINUTES)
-                raise HTTPException(
-                    status_code=423,
-                    detail=f"Account locked due to {MAX_FAILED_ATTEMPTS} consecutive failed attempts. Your account has been suspended for {LOCKOUT_DURATION_MINUTES} minutes."
-                )
-            remaining = MAX_FAILED_ATTEMPTS - entry["count"]
-            raise HTTPException(
-                status_code=401,
-                detail=f"Invalid email or password. {remaining} attempt(s) remaining before security lockout."
-            )
 
-        # Successful login: reset failed attempts counter
-        FAILED_LOGIN_ATTEMPTS.pop(email, None)
+class AcademicProfile(BaseModel, extra="forbid"):
+    board: Literal["cbse", "cisce", "state", "ib_cambridge"]
+    stream: Literal["pcm", "pcb", "commerce_math", "commerce", "arts"]
+    marks: float = Field(strict=True, ge=0, le=100, allow_inf_nan=False)
 
-        # Issue cryptographically signed JWT valid for 24 hours
-        token_payload = {
-            "user_id": user["id"],
-            "email": user["email"],
-            "exp": now_utc + datetime.timedelta(hours=JWT_EXPIRATION_HOURS)
-        }
-        token = jwt.encode(token_payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-        return {
-            "status": "success",
-            "message": "Logged in successfully.",
-            "token": token,
-            "user": {
-                "id": user["id"],
-                "email": user["email"],
-                "name": user["name"]
-            }
-        }
+@app.get("/auth/profile")
+def read_profile(current_user: dict = Depends(get_current_user)):
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT board, stream, marks FROM academic_profiles WHERE user_id = ?",
+            (current_user["user_id"],),
+        ).fetchone()
+    return {"name": current_user["name"], "email": current_user["email"],
+            "academic": dict(row) if row else None}
+
+
+@app.post("/auth/profile")
+def save_profile(profile: AcademicProfile, current_user: dict = Depends(get_current_user)):
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("""
+            INSERT INTO academic_profiles (user_id, board, stream, marks) VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                board = excluded.board, stream = excluded.stream, marks = excluded.marks
+        """, (current_user["user_id"], profile.board, profile.stream, profile.marks))
+    return {"academic": profile}
+
+
+@app.get("/auth/export")
+def export_account(response: Response, current_user: dict = Depends(get_current_user)):
+    owner = {"uid": current_user["user_id"], "email": current_user["email"]}
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("BEGIN")
+        profile = conn.execute("SELECT name, email FROM users WHERE id = :uid", owner).fetchone()
+        if profile is None:
+            raise HTTPException(401, "Session expired.")
+        academic = conn.execute(
+            "SELECT board, stream, marks FROM academic_profiles WHERE user_id = :uid", owner
+        ).fetchone()
+        preferences = student_api.alerts(conn, owner["uid"])
+        reports = conn.execute("""
+            SELECT created_at, updated_at, stream, recommended_degree, report_markdown,
+                   (SELECT mask FROM study_progress p WHERE p.session_id=career_sessions.session_id) AS progress_mask
+            FROM career_sessions WHERE """ + global_db._REPORT_OWNER +
+            " ORDER BY created_at, session_id", owner).fetchall()
+        messages = conn.execute("""
+            SELECT created_at, role, content FROM mentor_messages
+            WHERE lower(user_email) = lower(:email) AND role IN ('user', 'assistant')
+            ORDER BY id
+        """, owner).fetchall()
+    response.headers["Content-Disposition"] = 'attachment; filename="careerpilot.json"'
+    exported = []
+    for row in reports:
+        item = dict(row)
+        mask = item.pop("progress_mask") or 0
+        item["completed_activities"] = [i + 1 for i in range(3) if mask & (1 << i)]
+        exported.append(item)
+    return {"profile": {**dict(profile), "academic": dict(academic) if academic else None},
+            "reports": exported,
+            "notifications": preferences,
+            "mentor_history": [dict(row) for row in messages]}
+
+
+class DeleteAccountInput(BaseModel, extra="forbid"):
+    password: str = Field(min_length=1, max_length=128)
+    confirmation: Literal["DELETE"]
+
+
+@contextmanager
+def reauthenticated_transaction(data, request, current_user):
+    uid, email = current_user["user_id"], current_user["email"]
+    rate_limit(request, LOGIN_LIMITER, "Too many attempts. Try again later.")
+    if not ACCOUNT_LIMITER.allow(email):
+        raise HTTPException(423, "Too many attempts. Try again later.")
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id=?", (uid,)).fetchone()
+        if (not row or (PASSWORDS.identify(row[0]) == "bcrypt" and len(data.password.encode()) > 72)
+                or not PASSWORDS.verify(data.password, row[0])):
+            raise HTTPException(403, "Incorrect password.")
+        conn.execute("BEGIN IMMEDIATE")
+        now = time.time()
+        if not conn.execute("""
+            SELECT 1 FROM users u JOIN auth_sessions s ON u.id=s.user_id
+            WHERE u.id=? AND u.email=? AND u.password_hash=? AND s.jti=?
+              AND s.expires_at>? AND s.last_active>?
+        """, (uid, email, row[0], request.state.session_id, now, now-SESSION_IDLE_SECONDS)).fetchone():
+            raise HTTPException(401, "Sign in again.")
+        yield conn, uid, email
+    ACCOUNT_LIMITER.reset(email)
+
+
+class PasswordChangeInput(BaseModel, extra="forbid"):
+    password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=15, max_length=128)
+
+
+@app.post("/auth/password")
+def change_password(data: PasswordChangeInput, request: Request,
+                    current_user: dict = Depends(get_current_user)):
+    if data.password == data.new_password or len(set(data.new_password.strip())) < 2:
+        raise HTTPException(400, "Choose a different, varied passphrase.")
+    with reauthenticated_transaction(data, request, current_user) as (conn, uid, _):
+        conn.execute("UPDATE users SET password_hash=? WHERE id=?", (PASSWORDS.hash(data.new_password), uid))
+        conn.execute("DELETE FROM account_links WHERE user_id=?", (uid,))
+        conn.execute("DELETE FROM auth_sessions WHERE user_id=?", (uid,))
+    return {"status": "password_changed"}
+
+
+@app.post("/auth/delete")
+def delete_account(data: DeleteAccountInput, request: Request,
+                   current_user: dict = Depends(get_current_user)):
+    with reauthenticated_transaction(data, request, current_user) as (conn, uid, email):
+        owner = {"uid": uid, "email": email}
+        if conn.execute("""
+            SELECT 1 FROM career_sessions WHERE lower(user_email)=lower(:email)
+            AND NOT (""" + global_db._REPORT_OWNER + ") LIMIT 1", owner).fetchone():
+            raise HTTPException(409, "Record ownership needs review.")
+        conn.execute("DELETE FROM career_sessions WHERE " + global_db._REPORT_OWNER, owner)
+        conn.execute("DELETE FROM mentor_messages WHERE lower(user_email)=lower(:email)", owner)
+        for table in ("academic_profiles", "auth_sessions", "verified_accounts", "account_links", "student_alerts"):
+            conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
+        conn.execute("DELETE FROM users WHERE id=?", (uid,))
+    return {"status": "deleted"}
+
+
+@app.post("/auth/logout")
+def logout(request: Request, current_user: dict = Depends(get_current_user)):
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        conn.execute("DELETE FROM auth_sessions WHERE jti = ? AND user_id = ?",
+                     (request.state.session_id, current_user["user_id"]))
+    return {"status": "signed_out"}
+
+
+@app.post("/auth/activity", status_code=204)
+def record_activity(current_user: dict = Depends(get_current_user)):
+    return Response(status_code=204)
 
 
 @app.get("/auth/validate")
-def validate_session(
-    request: Request,
-    email: Optional[str] = Query(None, description="User email"),
-    token: Optional[str] = Query(None, description="Deprecated: use the Authorization header instead"),
-):
-    """
-    Validates JWT signature and expiry, and verifies user exists in SQLite.
-    Returns 401 on expired, malformed, or tampered tokens.
-
-    The token is read from the `Authorization: Bearer <token>` header. Passing
-    it as a query parameter is deprecated: query strings are written to browser
-    history, server logs, and Referer headers, which is a session-leak vector.
-    """
-    # Prefer the Authorization header; fall back to the query string only for
-    # legacy clients so existing integrations don't silently break.
-    auth_header = request.headers.get("Authorization", "")
-    active_token = None
-    if auth_header.startswith("Bearer "):
-        active_token = auth_header[7:].strip()
-    elif token:
-        active_token = token.strip()
-
-    if not active_token:
-        raise HTTPException(status_code=401, detail="Authentication token required.")
-
-    # Decode and verify JWT signature and expiration
-    try:
-        payload = jwt.decode(active_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Session expired. Please log in again.")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid or tampered token. Access denied.")
-
-    token_email = payload.get("email")
-    token_user_id = payload.get("user_id")
-
-    # If email query parameter was provided, confirm it matches the token identity
-    if email and token_email and email.strip().lower() != token_email.strip().lower():
+def validate_session(current_user: dict = Depends(get_current_user), email: Optional[str] = None):
+    if email and email.strip().lower() != current_user["email"]:
         raise HTTPException(status_code=401, detail="Token does not match provided user identity.")
-
-    # Confirm user still exists in the database (e.g. not deleted or cleared)
-    user = None
-    with sqlite3.connect(DATABASE_PATH()) as conn:
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        if token_user_id:
-            cursor.execute("SELECT id, email, name FROM users WHERE id = ?", (token_user_id,))
-            user = cursor.fetchone()
-        if not user and token_email:
-            cursor.execute("SELECT id, email, name FROM users WHERE email = ?", (token_email.strip().lower(),))
-            user = cursor.fetchone()
-
-    if not user:
-        raise HTTPException(status_code=401, detail="User account no longer found in database.")
-
-    return {
-        "valid": True,
-        "user": {
-            "id": user["id"],
-            "email": user["email"],
-            "name": user["name"]
-        }
-    }
+    return {"valid": True, "user": {"id": current_user["user_id"],
+                                   "email": current_user["email"], "name": current_user["name"]}}
 
 
 @app.post("/assessment")
@@ -490,6 +621,8 @@ def create_career_assessment(
     isolation real instead of merely claimed.
     """
     # Rate limit the expensive multi-agent pipeline per caller
+    if os.getenv("DISABLE_LEGACY_API") == "1":
+        raise HTTPException(410, "Use the current assessment form.")
     rate_limit(request, ASSESSMENT_LIMITER,
                "Too many assessments. Please wait before running another evaluation.")
 
@@ -512,28 +645,24 @@ def create_career_assessment(
         validate_assessment_fields(student_data)
 
         # Execute LangGraph pipeline from careerpilot_agent_library
-        result = run_career_guidance(student_data)
+        with authenticated_work(current_user["user_id"]):
+            result = run_career_guidance(student_data)
         return result
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Assessment workflow error: {str(e)}")
+    except SessionOwnerConflict:
+        raise HTTPException(status_code=409, detail="Assessment conflict. Please retry.") from None
 
 
-@app.get("/report/{session_id}")
-def get_report_by_path(session_id: str, format: Optional[str] = Query("json", description="'json', 'markdown', or 'raw'")):
-    """
-    Retrieves the complete generated Career Guidance report by session_id from SQLite.
-    Returns full structured object containing recommendation, pathway_research, and markdown.
-    """
-    session_record = global_db.load_session(session_id)
+def _read_report(session_id: str, format: str, owner: dict):
+    session_record = global_db.owned_report(
+        session_id, user_id=owner["user_id"], email=owner["email"]
+    )
     if not session_record:
-        raise HTTPException(status_code=404, detail=f"No career guidance dossier found for session ID: {session_id}")
-    
+        raise HTTPException(status_code=404, detail="Report not found")
+
     report_markdown = session_record.get("report_markdown") or ""
-    
-    if format == "text" or format == "raw":
-        return PlainTextResponse(content=report_markdown, media_type="text/markdown")
+    if format in ("text", "raw", "markdown"):
+        return PlainTextResponse(content=report_markdown, media_type="text/markdown",
+                                 headers={"Cache-Control": "private, no-store"})
 
     state = session_record.get("state") or {}
     recommendation = state.get("recommendation") or {
@@ -545,6 +674,8 @@ def get_report_by_path(session_id: str, format: Optional[str] = Query("json", de
         "backup_degrees": []
     }
     pathway_research = state.get("pathway") or {}
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn:
+        progress = conn.execute("SELECT mask FROM study_progress WHERE session_id=?", (session_id,)).fetchone()
 
     return {
         "session_id": session_record.get("session_id", session_id),
@@ -553,24 +684,36 @@ def get_report_by_path(session_id: str, format: Optional[str] = Query("json", de
         "confidence": session_record.get("confidence", 0.0),
         "recommendation": recommendation,
         "pathway_research": pathway_research,
+        "completed": [i for i in range(3) if progress and progress[0] & (1 << i)],
         "report_markdown": report_markdown,
         "created_at": session_record.get("created_at", "")
     }
 
 
+@app.get("/report/{session_id}")
+def get_report_by_path(session_id: str, response: Response, format: str = "json",
+                       current_user: dict = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return _read_report(session_id, format, current_user)
+
+
 @app.get("/report")
 def get_report_query(
-    session_id: Optional[str] = Query(None, description="Session ID"),
-    user_email: Optional[str] = Query(None, description="Filter sessions by student email")
+    response: Response,
+    session_id: Optional[str] = None,
+    user_email: Optional[str] = None,
+    format: str = "json",
+    current_user: dict = Depends(get_current_user),
 ):
-    """
-    Alternative query-parameter endpoint for /report?session_id=...
-    If session_id is omitted, returns recent counseling sessions, optionally filtered by user_email.
-    """
-    if session_id:
-        return get_report_by_path(session_id)
-    
-    recent_sessions = global_db.list_recent_sessions(limit=10, user_email=user_email)
+    response.headers["Cache-Control"] = "private, no-store"
+    if user_email and user_email.strip().lower() != current_user["email"].lower():
+        raise HTTPException(status_code=403, detail="Report access denied")
+    if session_id is not None:
+        return _read_report(session_id, format, current_user)
+
+    recent_sessions = global_db.owned_report_summaries(
+        user_id=current_user["user_id"], email=current_user["email"]
+    )
     return {
         "message": "Specify ?session_id=... to fetch a specific report",
         "recent_sessions": recent_sessions
@@ -581,8 +724,14 @@ def get_report_query(
 # Career Mentor AI Endpoints
 # --------------------------------------------------------------------------- #
 
+@app.exception_handler(MentorSessionUnavailable)
+async def mentor_session_unavailable(request: Request, exc: MentorSessionUnavailable):
+    return JSONResponse(status_code=404, content={"detail": "Assessment not found"})
+
+
 class MentorChatRequest(BaseModel):
-    message: str
+    message: str = Field(max_length=2000)
+    remember: bool = Field(default=False, strict=True)
     session_id: Optional[str] = None
     user_email: Optional[str] = None
 
@@ -616,11 +765,29 @@ def mentor_chat(
             detail="The user_email in your request does not match your logged-in account.",
         )
 
-    return run_career_mentor(
-        user_message=req.message.strip(),
-        session_id=req.session_id,
-        user_email=token_email,
-    )
+    try:
+        with authenticated_work(current_user["user_id"]):
+            session = global_db.mentor_session(req.session_id, user_id=current_user["user_id"], email=token_email)
+            if session and session["state"].get("recommendation", {}).get("version") == 2:
+                reply = student_api.mentor_response(session, req.message)
+                sid = session["session_id"]
+                if req.remember:
+                    global_db.save_mentor_message(sid, token_email, "user", req.message)
+                    global_db.save_mentor_message(sid, token_email, "assistant", reply)
+                return {"response": reply, "has_assessment": True, "session_id": sid,
+                        "agent_used": "Report guide", "sources": []}
+            if not session:
+                return {"response": "Complete an assessment before asking about your options.",
+                        "has_assessment": False, "sources": []}
+            if os.getenv("DISABLE_LEGACY_API") == "1":
+                return {"response": "Retake the assessment to use the current report guide.",
+                        "session_id": session["session_id"], "has_assessment": True, "sources": []}
+            return run_career_mentor(
+                user_message=req.message.strip(), session_id=req.session_id,
+                user_id=current_user["user_id"], user_email=token_email,
+            )
+    except SessionOwnerConflict:
+        raise HTTPException(409, "Account no longer available.") from None
 
 
 @app.get("/mentor/history")
@@ -690,17 +857,16 @@ def get_mentor_starters(
 
     stream = "PCM"
     degree = ""
-    session = None
-    if session_id:
-        session = global_db.load_session(session_id)
-    if not session:
-        session = global_db.find_latest_session_by_user(user_email=token_email)
+    session = global_db.mentor_session(session_id, user_id=current_user["user_id"], email=token_email)
 
     if session:
         stream = session.get("stream") or session.get("state", {}).get("profile", {}).get("stream", "PCM")
         degree = session.get("recommended_degree") or ""
 
-    starters = global_mentor.get_dynamic_starters(stream, degree)
+    if session and session["state"].get("recommendation", {}).get("version") == 2:
+        starters = ["Why did this field fit?", "Compare options", "Plan a project", "Check my budget"]
+    else:
+        starters = global_mentor.get_dynamic_starters(stream, degree)
     return {"starters": starters, "stream": stream, "recommended_degree": degree}
 
 

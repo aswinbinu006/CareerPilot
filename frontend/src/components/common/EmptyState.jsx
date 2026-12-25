@@ -30,7 +30,7 @@ export default function EmptyState({
       icon: BellOff,
       defaultTitle: 'No unread dispatches.',
       defaultDesc:
-        'You are entirely up to date. You will receive notifications when NTA registration dates or verified NIRF college rankings update.',
+        'No notifications yet. Check official notices for current deadlines.',
       defaultActionText: 'Explore Academic Streams',
       defaultActionLink: '/#streams',
     },

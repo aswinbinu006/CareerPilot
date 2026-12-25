@@ -1,20 +1,17 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { api } from './services/api';
 import './index.css';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error, errorInfo) {
-    console.error('CareerPilot Uncaught Runtime Error:', error, errorInfo);
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   render() {
@@ -59,24 +56,9 @@ class ErrorBoundary extends React.Component {
             <p style={{ fontSize: '13px', color: '#59636A', lineHeight: '1.6', marginBottom: '20px' }}>
               An unexpected display initialization occurred. Click below to resume your advisory session.
             </p>
-            {this.state.error?.message && (
-              <pre style={{
-                background: '#F5F3ED',
-                padding: '12px',
-                borderRadius: '12px',
-                fontSize: '12px',
-                color: '#b91c1c',
-                textAlign: 'left',
-                overflowX: 'auto',
-                marginBottom: '20px',
-                fontFamily: 'monospace',
-              }}>
-                {this.state.error.message}
-              </pre>
-            )}
             <button
               onClick={() => {
-                sessionStorage.clear();
+                api.logout();
                 window.location.href = '/';
               }}
               style={{
@@ -100,10 +82,13 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+// Resolve the tab identity before rendering private routes or restoring drafts.
+api.restoreSession().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+});

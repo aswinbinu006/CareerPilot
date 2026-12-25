@@ -1,3 +1,4 @@
+import { readPreferences } from '../services/preferences';
 import { useEffect } from 'react';
 
 const UTM_KEY = 'careerpilot_utm_telemetry';
@@ -5,6 +6,7 @@ const UTM_KEY = 'careerpilot_utm_telemetry';
 export function useUTM() {
   useEffect(() => {
     try {
+      if (!readPreferences().analytics) return;
       const searchParams = new URLSearchParams(window.location.search);
       const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
       const captured = {};
@@ -27,6 +29,7 @@ export function useUTM() {
 
 export function getStoredUTM() {
   try {
+    if (!readPreferences().analytics) return {};
     const data = sessionStorage.getItem(UTM_KEY);
     return data ? JSON.parse(data) : {};
   } catch {

@@ -7,26 +7,26 @@ export default function Step6Budget({ data, onChange, onNext }) {
     {
       id: 'Under INR 1 Lakh per year',
       title: 'Under ₹1 Lakh / year',
-      subtitle: 'Government Colleges & Subsidized Universities',
-      desc: 'Targeting Central/State Government institutions with low fee caps and full tuition merit assistance.',
+      subtitle: 'Below ₹100,000',
+      desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'INR 1 to 3 Lakhs per year',
       title: '₹1 – 3 Lakhs / year',
-      subtitle: 'NITs, Top State Aided & Mid-Tier Universities',
-      desc: 'Standard tuition range for premier state technical institutions and affordable private colleges.',
+      subtitle: '₹100,000 to ₹300,000',
+      desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'INR 3 to 6 Lakhs per year',
       title: '₹3 – 6 Lakhs / year',
-      subtitle: 'Premier Private Universities & IIITs',
-      desc: 'Encompassing BITS Pilani, VIT, Manipal, Thapar, and high-tier accredited private institutions.',
+      subtitle: '₹300,000 to ₹600,000',
+      desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'Above INR 6 Lakhs per year',
-      title: '₹6+ Lakhs / year or Flexible',
-      subtitle: 'Global & Liberal Arts Campuses',
-      desc: 'Private global universities (Ashoka, Krea, Flame) and specialized overseas pathways.',
+      title: 'Above ₹6 Lakhs / year',
+      subtitle: 'Above ₹600,000',
+      desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
   ];
 
@@ -46,7 +46,7 @@ export default function Step6Budget({ data, onChange, onNext }) {
           What is your anticipated annual tuition budget?
         </h2>
         <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-          CareerPilot uses this to avoid recommending unattainable fee tiers and to highlight eligible scholarship programs.
+          Use this range as a starting point. Your report includes a calculator for comparing exact annual costs.
         </p>
       </div>
 

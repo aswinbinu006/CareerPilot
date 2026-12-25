@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import DemoPage from './pages/DemoPage';
 import { useLenis } from './hooks/useLenis';
 import { useUTM } from './hooks/useUTM';
 import { useSessionGuard } from './hooks/useSessionGuard';
@@ -50,8 +51,7 @@ function AppContent() {
   // Capture marketing campaign telemetry
   useUTM();
 
-  // Session security: auto-logout on tab close, 1hr inactivity, DB validation
-  useSessionGuard();
+  const version = useSessionGuard();
 
   const location = useLocation();
 
@@ -80,10 +80,11 @@ function AppContent() {
 
       {/* Page Transition Container */}
       <div id="main-content" className="min-h-screen flex flex-col">
-        <PageTransition key={location.pathname}>
+        <PageTransition key={`${version}:${location.pathname}`}>
           <Routes location={location}>
             {/* Main Discovery & Advisory Flow */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/demo" element={<DemoPage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />
@@ -95,7 +96,7 @@ function AppContent() {
             {/* User Account & Notifications */}
             <Route path="/profile" element={<ProtectedRoute><ProfileSettingsPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><ProfileSettingsPage /></ProtectedRoute>} />
-            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 
             {/* Support & Contact */}
             <Route path="/support" element={<SupportPage />} />
@@ -128,7 +129,7 @@ function AppContent() {
       <BackToTopButton />
 
       {/* 20. Multi-Channel Floating Contact Concierge */}
-      <FloatingContactButton />
+      <FloatingContactButton key={version + location.pathname} />
 
       {/* Minimal Luxury Privacy & Data Notice */}
       <PrivacyNotice />

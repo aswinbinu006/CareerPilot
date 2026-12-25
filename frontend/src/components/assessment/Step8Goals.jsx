@@ -3,6 +3,7 @@ import Button from '../common/Button';
 import { Compass, Target, ArrowRight, Check } from 'lucide-react';
 
 export default function Step8Goals({ data, onChange, onSubmit, isSubmitting }) {
+  const [consent, setConsent] = React.useState(false);
   const commonGoals = [
     'Work at a premier technology company or build an AI startup',
     'Pursue clinical medical practice or specialized biomedical research',
@@ -79,13 +80,15 @@ export default function Step8Goals({ data, onChange, onSubmit, isSubmitting }) {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-borderMuted flex items-center justify-between">
-          <div className="text-xs text-textSecondary font-mono">
-            Ready to initiate 4-stage advisory workflow
-          </div>
+        <label className="flex items-start gap-3 text-sm leading-relaxed">
+          <input type="checkbox" className="mt-1" checked={consent} onChange={e => setConsent(e.target.checked)} />
+          I agree to save my answers and report in my account. I understand this is an exploration tool.
+          If under 18, I have reviewed this with a parent or guardian.
+        </label>
+        <div className="pt-6 border-t border-borderMuted flex items-center justify-end">
           <Button
             onClick={onSubmit}
-            disabled={!isValid || isSubmitting}
+            disabled={!consent || !isValid || isSubmitting}
             size="lg"
             variant="primary"
             icon={Compass}

@@ -17,18 +17,18 @@ export default function DashboardFooter() {
             </span>
           </div>
           <span className="text-borderMuted">•</span>
-          <span className="hidden sm:inline">Academic Year 2025–2026</span>
+          <span className="hidden sm:inline">Class 12</span>
           <span className="text-borderMuted hidden sm:inline">•</span>
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent-light text-accent text-[11px] font-semibold border border-accent/20">
             <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-            <span>4 Agents Active</span>
+            <span>Career exploration</span>
           </div>
         </div>
 
         {/* Center: Official Regulatory Grounds */}
         <div className="hidden lg:flex items-center gap-2 text-textMuted">
           <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-          <span>Verified NIRF, NTA & National Scholarship Portal Data</span>
+          <span>Check admission details with the issuing authority</span>
         </div>
 
         {/* Right: Operational Links */}
