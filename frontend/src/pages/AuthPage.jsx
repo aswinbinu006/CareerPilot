@@ -11,6 +11,8 @@ export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(window.location.pathname !== '/signup');
   const [name, setName] = useState('');
   const [adult, setAdult] = useState(false);
+  const [code, setCode] = useState('');
+  const [approved, setApproved] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -52,7 +54,7 @@ export default function AuthPage() {
       if (isLogin) {
         await api.login({ email, password });
       } else {
-        await api.signup({ email, password, name, adult_account: adult });
+        await api.signup({ email, password, name, adult_account: adult, guardian_code: approved || undefined });
       }
       const target = searchParams.get('redirect') || location.state?.from?.pathname || '/dashboard';
       navigate(/^\/(?![\\/])/.test(target) ? target : '/dashboard', { replace: true });
@@ -90,7 +92,7 @@ export default function AuthPage() {
             </h2>
 
             <p className="text-[15px] text-textSecondary leading-[1.6]">
-              Saved accounts are for adults (18+). If you prefer not to register, every direction and cost calculator is available privately without an account.
+              Adults and students with verified guardian consent can save reports. You can also explore privately without an account.
             </p>
 
             <div className="pt-4 border-t border-borderMuted space-y-3 text-[13px] text-textSecondary">
@@ -115,7 +117,7 @@ export default function AuthPage() {
                 <p className="text-[14px] text-textSecondary">
                   {isLogin
                     ? 'Access your saved assessments, reports, and settings.'
-                    : 'Saved accounts are for adults. You can explore careers without registering.'}
+                    : 'Choose adult registration or enter your student code.'}
                 </p>
               </div>
 
@@ -187,13 +189,37 @@ export default function AuthPage() {
                       className="mt-0.5 shrink-0"
                       type="checkbox"
                       checked={adult}
-                      onChange={(e) => setAdult(e.target.checked)}
+                      disabled={Boolean(approved)}
+                      onChange={(e) => { setAdult(e.target.checked); setCode(''); }}
                     />
                     <span className="leading-snug">
                       I am 18 or older and want a saved account for myself.
                     </span>
                   </label>
                 )}
+                {!isLogin && !adult && <section className="space-y-3 text-sm">
+                  <Link className="underline text-accent" to="/guardian">Guardian verification and withdrawal</Link>
+                  {approved ? <p role="status">Consent verified. Use the approved student email.</p> :
+                    <form className="space-y-2" onSubmit={async event => {
+                      event.preventDefault();
+                      setError('');
+                      setIsLoading(true);
+                      try {
+                        await api.guardian('check', code);
+                        setApproved(code);
+                        setCode('');
+                        setAdult(false);
+                      } catch (err) { setError(err.message); }
+                      finally { setIsLoading(false); }
+                    }}>
+                      <label>Under 18? Enter your student code
+                        <input type="password" autoComplete="off" value={code} disabled={isLoading}
+                          onChange={e => setCode(e.target.value.trim())} required minLength={43} maxLength={43}
+                          className="block w-full rounded-lg border border-borderMuted bg-surface p-3 mt-1" />
+                      </label>
+                      <button className="text-accent underline" disabled={isLoading}>Check student code</button>
+                    </form>}
+                </section>}
               </div>
 
               {error && (
@@ -206,7 +232,7 @@ export default function AuthPage() {
                 </div>
               )}
 
-              {(isLogin || adult) && (
+              {(isLogin || adult || approved) && (
                 <form key={modeKey} onSubmit={handleSubmit} className="space-y-4 animate-fade-in">
                   {!isLogin && (
                     <div>

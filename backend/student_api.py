@@ -77,7 +77,7 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
 
     @app.post("/v2/assessments")
     def assessment(data: Intake, request: Request, user=Depends(current_user)):
-        if not data.consent or not data.adult_account:
+        if not data.consent or data.adult_account == user["supervised"]:
             raise HTTPException(400, "Confirm saving your assessment before continuing.")
         profile = data.model_dump(exclude={"request_id", "consent", "adult_account"})
         validate(profile)
@@ -96,6 +96,8 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
         rate_limit(request, limiter, "Please wait before starting another assessment.")
         state = generate(profile)
         state.update(session_id=sid, consent_version=2)
+        if user["supervised"]:
+            state["guardian_notice"] = "guardian-v1"
         with authenticated_work(user["user_id"]):
             db.save_session(sid, state)
         return {"session_id": sid}

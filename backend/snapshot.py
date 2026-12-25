@@ -21,6 +21,9 @@ def copy_database(source: Path, destination: Path, *, restore=False):
             if restore:
                 target.execute("DELETE FROM auth_sessions")
                 target.execute("DELETE FROM account_links")
+                if target.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='guardian_grants'").fetchone():
+                    target.execute("DELETE FROM guardian_grants WHERE user_id IS NULL")
+                    target.execute("UPDATE guardian_grants SET notice='restore-review-required'")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,29 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('guardian approval and withdrawal', async ({page}, info) => {
+  const platform = info.project.name;
+  await page.addInitScript(() => localStorage.setItem('careerpilot_privacy_consent', 'essential'));
+  await page.goto('/signup');
+  await page.getByLabel(/Enter your student code/).fill(platform.padEnd(43, 's'));
+  await page.getByText('Check student code').click();
+  await expect(page.getByText(/Consent verified/)).toBeVisible();
+  await page.getByPlaceholder('Enter your full name').fill('Test minor');
+  await page.locator('input[type=email]').fill(platform + '-minor@example.invalid');
+  await page.locator('input[type=password]').fill('Test-only password 123');
+  await page.getByText('Create Account', { exact: true }).click();
+  await page.waitForURL('**/dashboard', {timeout:10000});
+  await completeAssessment(page);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('Develop software');
+  await page.goto('/guardian');
+  await page.getByLabel('Guardian withdrawal key').fill(platform.padEnd(43, 'g'));
+  await page.getByLabel(/Cancel the invitation/).check();
+  await page.getByRole('button', {name:'Withdraw consent'}).click();
+  await expect(page.getByText(/Consent withdrawn/)).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/auth|login|session-expired/);
+});
+
 test('student journey with disposable data', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', err => { errors.push(err.message); console.log(err.message); });
@@ -12,7 +35,6 @@ test('student journey with disposable data', async ({ page }, info) => {
   const email = info.project.name + '@example.invalid';
   const password = 'Browser test credential 123';
   const click = text => page.getByText(text, { exact: true }).first().click();
-  const next = () => click('Continue');
   await page.goto('/auth');
   await click('Register');
   await expect(page.locator('input[type=email]')).toHaveCount(0);
@@ -23,26 +45,7 @@ test('student journey with disposable data', async ({ page }, info) => {
   await click('Create Account');
   await page.waitForURL('**/dashboard');
   await expect(page.getByText('Latest direction')).toBeVisible();
-  await page.goto('/assessment');
-  await page.getByPlaceholder('Enter your full name').fill('Synthetic Student');
-  await next();
-  await click('PCM');
-  await next();
-  await page.getByPlaceholder(/88%/).fill('87%');
-  await next();
-  await click('Computer Science');
-  await next();
-  await page.locator('main textarea').fill('programming');
-  await next();
-  await page.getByText(/Under .*1 Lakh/).first().click();
-  await next();
-  await page.getByPlaceholder(/Chandigarh/).fill('Kochi');
-  await next();
-  await page.locator('main textarea').fill('Develop software');
-  await page.getByLabel(/agree to save/).check();
-  await click('Generate Career Dossier');
-  await expect(page.getByText('Directions to explore')).toBeVisible({timeout: 12000});
-  await expect(page.getByText('9 / 9')).toBeVisible();
+  await completeAssessment(page);
   const reportUrl = page.url();
   await page.getByLabel('Open Report guide').click();
   await page.getByLabel('Save new messages to my account').check();
@@ -152,3 +155,28 @@ test('private choices and costs work offline after catalogue load', async ({page
   await expect(page.locator('input[name=budget]')).toHaveValue('');
   await expect(page.getByText(/1,500 over budget/)).toHaveCount(0);
 });
+
+async function completeAssessment(page) {
+  const click = text => page.getByText(text, { exact: true }).first().click();
+  const next = () => click('Continue');
+  await page.goto('/assessment');
+  await page.getByPlaceholder('Enter your full name').fill('Synthetic Student');
+  await next();
+  await click('PCM');
+  await next();
+  await page.getByPlaceholder(/88%/).fill('87%');
+  await next();
+  await click('Computer Science');
+  await next();
+  await page.locator('main textarea').fill('programming');
+  await next();
+  await page.getByText(/Under .*1 Lakh/).first().click();
+  await next();
+  await page.getByPlaceholder(/Chandigarh/).fill('Kochi');
+  await next();
+  await page.locator('main textarea').fill('Develop software');
+  await page.getByLabel(/agree to save/).check();
+  await click('Generate Career Dossier');
+  await expect(page.getByText('Directions to explore')).toBeVisible({timeout: 12000});
+  await expect(page.getByText('9 / 9')).toBeVisible();
+}

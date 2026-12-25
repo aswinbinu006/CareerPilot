@@ -31,7 +31,7 @@ export default function AssessmentPage() {
 
   const [formData, setFormData] = useState(() => {
     try {
-      const saved = sessionStorage.getItem(draftKey);
+      const saved = !currentUser?.supervised && sessionStorage.getItem(draftKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (!parsed.name && currentUser?.name) parsed.name = currentUser.name;
@@ -86,7 +86,7 @@ export default function AssessmentPage() {
   useEffect(() => {
     if (retakeRequested || previousSessions.length === 0) {
       try {
-        sessionStorage.setItem(draftKey, JSON.stringify(formData));
+        if (!currentUser?.supervised) sessionStorage.setItem(draftKey, JSON.stringify(formData));
       } catch {}
     }
   }, [formData, retakeRequested, previousSessions.length, draftKey]);
@@ -123,11 +123,12 @@ export default function AssessmentPage() {
       ...formData,
       request_id: crypto.randomUUID(),
       consent,
-      adult_account: consent,
+      adult_account: !currentUser?.supervised,
       name: formData.name || currentUser?.name || 'Class 12 Student',
       user_email: currentUser?.email || '',
     };
-    sessionStorage.setItem('careerpilot_active_profile', JSON.stringify(submissionData));
+    if (currentUser?.supervised) api.stageMinorProfile(submissionData);
+    else sessionStorage.setItem('careerpilot_active_profile', JSON.stringify(submissionData));
     try {
       sessionStorage.removeItem(draftKey);
     } catch {}

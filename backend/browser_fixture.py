@@ -16,4 +16,16 @@ if __name__ == "__main__":
                           OFFLINE_MODE="true", PUBLIC_APP_URL="")
         config._test_settings = config.Settings(test_root=root, signing_key=secrets.token_urlsafe(48),
                                                 offline=True)
-        uvicorn.run("main:app", host="127.0.0.1", port=18932, access_log=False)
+        import main
+        import guardian
+        import sqlite3
+        from contextlib import closing
+        from account_mail import digest
+        with closing(sqlite3.connect(root / "test.db")) as db:
+            for platform in ("desktop", "phone"):
+                with db:
+                    guardian.issue(db, "TEST-" + platform.upper(), "fixture", platform + "-minor@example.invalid")
+                    db.execute("UPDATE guardian_grants SET invitation=?, withdrawal=? WHERE reference=?",
+                               (digest(platform.ljust(43, "s")), digest(platform.ljust(43, "g")),
+                                "TEST-" + platform.upper()))
+        uvicorn.run(main.app, host="127.0.0.1", port=18932, access_log=False)

@@ -57,7 +57,7 @@ export default function PrivacyPolicyPage() {
               <a href="/explore" className="text-accent underline">
                 private exploration
               </a>
-              . Saved accounts are for people who declare they are 18 or older. We do not verify age or guardian identity.
+              . Adults declare their own age. Under-18 accounts require <a className="underline" href="/guardian">in-person guardian verification and signed consent</a>. We store the reviewer, consent version, date, evidence reference and hashed codes. Unused invitations expire after 24 hours and are removed on the next invitation check or registration. Signed records are held separately by the reviewer.
             </div>
           </aside>
 

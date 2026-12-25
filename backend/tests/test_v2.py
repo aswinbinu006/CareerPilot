@@ -69,6 +69,8 @@ def test_backup_restore_does_not_overwrite(tmp_path):
             CREATE TABLE users(id INTEGER PRIMARY KEY);
             CREATE TABLE auth_sessions(user_id INTEGER);
             CREATE TABLE account_links(user_id INTEGER);
+            CREATE TABLE guardian_grants(user_id INTEGER, notice TEXT);
+            INSERT INTO guardian_grants VALUES (1, 'guardian-v1'), (NULL, 'guardian-v1');
             INSERT INTO users VALUES (1);
             INSERT INTO auth_sessions VALUES (1);
             INSERT INTO account_links VALUES (1);
@@ -83,6 +85,7 @@ def test_backup_restore_does_not_overwrite(tmp_path):
         assert db.execute("SELECT count(*) FROM users").fetchone()[0] == 1
         assert db.execute("SELECT count(*) FROM auth_sessions").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM account_links").fetchone()[0] == 0
+        assert db.execute("SELECT * FROM guardian_grants").fetchall() == [(1, 'restore-review-required')]
     with closing(sqlite3.connect(original)) as db:
         assert db.execute("SELECT count(*) FROM auth_sessions").fetchone()[0] == 1
 

@@ -14,6 +14,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 // Lazy-loaded application routes for code splitting & progressive rendering
 const DemoPage = lazy(() => import('./pages/DemoPage'));
 const PrivateExplorer = lazy(() => import('./pages/PrivateExplorer'));
+const Guardian = lazy(() => import('./pages/Guardian'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AssessmentPage = lazy(() => import('./pages/AssessmentPage'));
@@ -101,6 +102,7 @@ function AppContent() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/demo" element={<DemoPage />} />
             <Route path="/explore" element={<PrivateExplorer />} />
+            <Route path="/guardian" element={<Guardian />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />

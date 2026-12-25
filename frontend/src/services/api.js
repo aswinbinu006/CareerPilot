@@ -19,10 +19,12 @@ class ApiError extends Error {
 
 const SESSION = 'careerpilot_session_v2';
 let user = null;
+let pendingMinorProfile = null;
 let version = 0;
 let lastPing = 0;
 
 function clearPrivateData(keepSession = false) {
+  pendingMinorProfile = null;
   for (const area of ['localStorage', 'sessionStorage']) {
     try {
       const store = window[area];
@@ -90,7 +92,7 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
 
   const start = version;
   const publicCall = ['/auth/login', '/auth/signup', '/health', '/v2/demo', '/v2/directions', '/auth/reset/request',
-    '/auth/reset/confirm', '/auth/verify/confirm'].includes(endpoint);
+    '/auth/reset/confirm', '/auth/verify/confirm', '/guardian/check', '/guardian/withdraw'].includes(endpoint);
   const token = publicCall ? null : session()?.token;
   const headers = {
     'Content-Type': 'application/json',
@@ -175,6 +177,12 @@ let directionsInFlight = null;
 export const api = {
   isAuthenticated: () => Boolean(user && session()),
   getCurrentUser: () => session() ? user : null,
+  stageMinorProfile: data => { pendingMinorProfile = data; },
+  takeMinorProfile: () => {
+    const profile = pendingMinorProfile;
+    pendingMinorProfile = null;
+    return profile;
+  },
   sessionVersion: () => version,
 
   // System Health (deduplicated to prevent StrictMode/concurrent duplicate requests)
@@ -201,6 +209,9 @@ export const api = {
   },
 
   signup: data => authenticate('/auth/signup', data),
+  guardian: (action, token) => request('/guardian/' + action, {
+    method: 'POST', credentials: 'omit', body: JSON.stringify({ token })
+  }, 10000),
   login: data => authenticate('/auth/login', data),
   verification: () => request('/auth/verification', {}, 10000),
   demo: () => request('/v2/demo', {}, 10000),

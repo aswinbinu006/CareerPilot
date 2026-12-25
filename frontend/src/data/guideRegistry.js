@@ -133,7 +133,7 @@ export const GUIDE_FEATURES = [
     route: '/auth',
     requiresAuth: false,
     category: 'account',
-    description: 'Sign in or create an adult (18+) account to save reports. Under 18? Use Explore Privately instead.',
+    description: 'Save reports with an adult account or a verified guardian invitation. Private exploration needs no account.',
     keywords: ['sign in', 'login', 'log in', 'register', 'sign up', 'create account', 'account'],
     related: ['explore', 'reset_password'],
     tourTarget: null,

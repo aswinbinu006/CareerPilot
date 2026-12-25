@@ -83,7 +83,7 @@ export default function Step8Goals({ data, onChange, onSubmit, isSubmitting }) {
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
         />
-        <span>I am 18 or older and agree to save my answers and report in my own account.</span>
+        <span>I agree to save my answers and report in my own account.</span>
       </label>
 
       <div className="pt-4 border-t border-borderMuted flex justify-end">

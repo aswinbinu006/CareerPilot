@@ -3,7 +3,7 @@
 ## Release gates
 
 - Configure the Cloudflare Pages project, a Docker host with protected storage and a verified email sender. Validate real delivery, backups and rollback. No external deployment has been made.
-- Complete guardian verification, retention, contact, accessibility, security and privacy review before collecting real student data. Contact remains a local draft tool. Notifications show saved reports and links, not scheduled email.
+- Appoint trained reviewers for [supervised consent](../guardian.md), arrange [independent scoring](../../evaluations/independent-review.md) and complete retention, contact, accessibility, security and privacy review before collecting real student data. Contact remains a local draft tool. Notifications show saved reports and links, not scheduled email.
 - Maintain the 27 reviewed references and track changes in programme documents. Independently review claims and rankings. The current keyword system needs broader coverage, multilingual and negation testing, and evaluation with unseen examples.
 - Larger roadmap items include durable account IDs for all legacy data, managed storage evaluation, versioned profile history, searchable admissions documents, selective research with recovery and budgets, monitored opportunity updates and comparative evaluation on an independent dataset. The current MCP tool is in-process and read-only.
 - Investigate the 14 test dependency warnings. Verify CI on Linux. Test physical phones, slow connections and simultaneous sessions.

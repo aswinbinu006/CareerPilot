@@ -6,7 +6,7 @@ A Class 12 career exploration app for students in India. Compare fields using yo
 
 ## Try it
 
-Start the Docker API and Vite frontend using the setup guide. Open /explore for private, browser-only choices and cost calculations. Under-18 students should use this mode. Accounts require a self-declaration of adulthood. Open /demo for a fictional example without registering. For an end-to-end trial create a synthetic account and complete the eight-step assessment.
+Start the Docker API and Vite frontend using the setup guide. Open /explore for private, browser-only choices and cost calculations. Saved accounts require either adult self-declaration or [supervised guardian consent](docs/guardian.md). Open /demo for a fictional example without registering. For an end-to-end trial create a synthetic account and complete the eight-step assessment.
 
 ## How the report works
 
@@ -24,6 +24,10 @@ Start the Docker API and Vite frontend using the setup guide. Open /explore for 
 | frontend | React, Vite, Playwright and Pages headers |
 | evaluations | Synthetic development examples and evaluation criteria |
 | docs | Deployment, release checks and engineering notes |
+
+## Independent evaluation
+
+The [blind review guide](evaluations/independent-review.md) explains how two independent counsellors can assess new fictional cases before seeing results. Independent scores are pending.
 
 ## Scope
 

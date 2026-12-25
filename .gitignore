@@ -54,3 +54,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+# Private evaluation packets and independent reviewer decisions
+evaluations/private/

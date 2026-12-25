@@ -11,6 +11,7 @@ export default function ProcessingPage() {
   const [isCompleted, setIsCompleted] = useState(false);
   const navigate = useNavigate();
   const hasExecuted = useRef(false);
+  const pending = useRef(null);
 
   const rememberLatestSession = (sessionId, user) => {
     if (user?.email) {
@@ -28,12 +29,16 @@ export default function ProcessingPage() {
     let profileData = null;
 
     try {
-      const stored = sessionStorage.getItem('careerpilot_active_profile');
-      if (!stored) {
+      if (api.getCurrentUser()?.supervised) {
+        pending.current ??= api.takeMinorProfile();
+        profileData = pending.current;
+      } else {
+        profileData = JSON.parse(sessionStorage.getItem('careerpilot_active_profile'));
+      }
+      if (!profileData) {
         navigate('/assessment');
         return;
       }
-      profileData = JSON.parse(stored);
       setStudentName(profileData.name || 'Student');
     } catch {
       navigate('/assessment');
@@ -52,6 +57,7 @@ export default function ProcessingPage() {
       if (version !== api.sessionVersion()) return;
       if (result && result.session_id) {
         rememberLatestSession(result.session_id, user);
+        pending.current = null;
         sessionStorage.removeItem('careerpilot_active_profile');
         setIsCompleted(true);
         setTimeout(() => {

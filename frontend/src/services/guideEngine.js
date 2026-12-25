@@ -156,7 +156,7 @@ export function answerGuideQuery(rawQuery, { isAuthenticated = false, pathname =
   }
   if (/(no account|without.*account|under 18|minor|private|privacy|offline)/i.test(q)) {
     return {
-      text: 'Saved accounts are only for users declaring they are 18+. If you are under 18 or prefer not to register, Explore Privately keeps all selections and cost calculations on your device.',
+      text: 'Saved accounts require an adult declaration or a student code after in-person guardian verification. Explore Privately keeps selections and calculations on your device.',
       actions: [makeAction('explore', 'Explore Privately'), makeAction('privacy', 'Privacy Policy')].filter(Boolean),
     };
   }

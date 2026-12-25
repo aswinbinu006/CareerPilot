@@ -27,6 +27,7 @@ from pydantic import Field
 from contextlib import closing, contextmanager
 from config import load_settings
 import account_mail
+import guardian
 import student_api
 import pathways
 import json
@@ -124,12 +125,14 @@ def init_auth_db():
             )
         """)
         account_mail.init(conn)
+        guardian.init(conn)
         student_api.init(conn)
         conn.commit()
 
 init_auth_db()
 
 class AuthSignupInput(BaseModel):
+    guardian_code: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43}$")
     adult_account: bool = Field(strict=True)
     email: str
     password: str
@@ -209,10 +212,12 @@ def get_current_user(request: Request) -> dict:
         if request.scope["route"].path not in ("/auth/validate", "/auth/logout"):
             conn.execute("UPDATE auth_sessions SET last_active = MAX(last_active, ?) WHERE jti = ?",
                          (now, payload["jti"]))
+        supervised = guardian.supervised(conn, user["id"])
     request.state.session_id = payload["jti"]
 
     return {
         "user_id": user["id"],
+        "supervised": supervised,
         "email": user["email"],
         "name": user["name"],
     }
@@ -326,7 +331,7 @@ async def invalid_input(request: Request, exc: RequestValidationError):
 async def safe_server_errors(request: Request, call_next):
     try:
         response = await call_next(request)
-        if request.url.path.startswith("/auth/") or request.headers.get("authorization"):
+        if request.url.path.startswith(("/auth/", "/guardian/")) or request.headers.get("authorization"):
             response.headers["Cache-Control"] = "private, no-store"
         if response.status_code < 500:
             return response
@@ -395,7 +400,7 @@ def health_check():
 @app.post("/auth/signup")
 def signup(data: AuthSignupInput, request: Request):
     rate_limit(request, SIGNUP_LIMITER, "Too many registrations. Try again later.")
-    if not data.adult_account:
+    if not data.adult_account and not data.guardian_code:
         raise HTTPException(403, "Use private exploration without an account.")
     email = data.email
     if not 15 <= len(data.password) <= 128 or len(set(data.password.strip())) < 2:
@@ -408,8 +413,8 @@ def signup(data: AuthSignupInput, request: Request):
                 "INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)",
                 (email, data.name.strip(), pwd_hash)
             )
-            conn.commit()
             user_id = cursor.lastrowid
+            guardian.bind(conn, user_id, email, data.adult_account, data.guardian_code)
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="An account with this email already exists.")
     
@@ -420,6 +425,7 @@ def signup(data: AuthSignupInput, request: Request):
         "token": token,
         "user": {
             "id": user_id,
+            "supervised": not data.adult_account,
             "email": email,
             "name": data.name.strip()
         }
@@ -447,6 +453,7 @@ def login(data: AuthLoginInput, request: Request):
                     valid, replacement = PASSWORDS.verify_and_update(data.password, stored)
         if not valid:
             raise HTTPException(status_code=401, detail="Invalid email or password.")
+        supervised = guardian.supervised(conn, user["id"])
         if replacement:
             conn.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
                          (replacement, user["id"], stored))
@@ -456,7 +463,7 @@ def login(data: AuthLoginInput, request: Request):
         "status": "success",
         "message": "Logged in successfully.",
         "token": issue_token(user["id"]),
-        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"], "supervised": supervised},
     }
 
 
@@ -583,15 +590,51 @@ def change_password(data: PasswordChangeInput, request: Request,
 def delete_account(data: DeleteAccountInput, request: Request,
                    current_user: dict = Depends(get_current_user)):
     with reauthenticated_transaction(data, request, current_user) as (conn, uid, email):
-        owner = {"uid": uid, "email": email}
-        # A reused email cannot grant ownership of old rows or block account erasure.
-        conn.execute("DELETE FROM career_sessions WHERE " + global_db._REPORT_OWNER, owner)
-        conn.execute("DELETE FROM mentor_messages WHERE id IN "
-                     "(SELECT message_id FROM mentor_owners WHERE user_id=:uid)", owner)
-        for table in ("academic_profiles", "auth_sessions", "verified_accounts", "account_links", "student_alerts"):
-            conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
-        conn.execute("DELETE FROM users WHERE id=?", (uid,))
+        erase_account(conn, uid, email)
     return {"status": "deleted"}
+
+
+def erase_account(conn, uid, email):
+    owner = {"uid": uid, "email": email}
+    conn.execute("DELETE FROM career_sessions WHERE " + global_db._REPORT_OWNER, owner)
+    conn.execute("DELETE FROM mentor_messages WHERE id IN "
+                 "(SELECT message_id FROM mentor_owners WHERE user_id=:uid)", owner)
+    for table in ("academic_profiles", "auth_sessions", "verified_accounts", "account_links",
+                  "student_alerts", "guardian_grants"):
+        conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
+    conn.execute("DELETE FROM users WHERE id=?", (uid,))
+
+
+WITHDRAW_LIMIT = RateLimiter(10, 900)
+INVITE_LIMIT = RateLimiter(20, 900)
+
+
+@app.post("/guardian/check")
+def check_invite(data: account_mail.Link, request: Request):
+    rate_limit(request, INVITE_LIMIT, "Please wait before trying again.")
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        guardian.purge(conn)
+        if not conn.execute("SELECT 1 FROM guardian_grants WHERE invitation=? AND notice=?",
+                            (account_mail.digest(data.token), guardian.NOTICE)).fetchone():
+            raise HTTPException(400, "Invalid or expired student code.")
+    return {"status": "valid"}
+
+
+@app.post("/guardian/withdraw")
+def withdraw(data: account_mail.Link, request: Request):
+    rate_limit(request, WITHDRAW_LIMIT, "Please wait before trying again.")
+    with closing(sqlite3.connect(DATABASE_PATH())) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        key = account_mail.digest(data.token)
+        row = conn.execute("""SELECT g.user_id, u.email FROM guardian_grants g
+            LEFT JOIN users u ON u.id=g.user_id WHERE g.withdrawal=?""", (key,)).fetchone()
+        if not row:
+            raise HTTPException(400, "Invalid or already withdrawn key.")
+        if row[0] is not None:
+            erase_account(conn, *row)
+        else:
+            conn.execute("DELETE FROM guardian_grants WHERE withdrawal=?", (key,))
+    return {"status": "withdrawn"}
 
 
 @app.post("/auth/logout")
@@ -612,6 +655,7 @@ def validate_session(current_user: dict = Depends(get_current_user), email: Opti
     if email and email.strip().lower() != current_user["email"]:
         raise HTTPException(status_code=401, detail="Token does not match provided user identity.")
     return {"valid": True, "user": {"id": current_user["user_id"],
+                                   "supervised": current_user["supervised"],
                                    "email": current_user["email"], "name": current_user["name"]}}
 
 
@@ -632,7 +676,7 @@ def create_career_assessment(
     isolation real instead of merely claimed.
     """
     # Rate limit the expensive multi-agent pipeline per caller
-    if os.getenv("DISABLE_LEGACY_API", "1") != "0":
+    if current_user["supervised"] or os.getenv("DISABLE_LEGACY_API", "1") != "0":
         raise HTTPException(410, "Use the current assessment form.")
     rate_limit(request, ASSESSMENT_LIMITER,
                "Too many assessments. Please wait before running another evaluation.")
@@ -792,7 +836,7 @@ def mentor_chat(
             if not session:
                 return {"response": "Complete an assessment before asking about your options.",
                         "has_assessment": False, "sources": []}
-            if os.getenv("DISABLE_LEGACY_API", "1") != "0":
+            if current_user["supervised"] or os.getenv("DISABLE_LEGACY_API", "1") != "0":
                 return {"response": "Retake the assessment to use the current report guide.",
                         "session_id": session["session_id"], "has_assessment": True, "sources": []}
             return run_career_mentor(
