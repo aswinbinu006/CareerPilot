@@ -3,34 +3,24 @@ import { useLocation } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
 import Hero from '../components/home/Hero';
-import FloatingTrendCards from '../components/home/FloatingTrendCards';
+import ProductOverview from '../components/home/ProductOverview';
 import WhyCareerPilot from '../components/home/WhyCareerPilot';
 import HowItWorks from '../components/home/HowItWorks';
 import CareerCategories from '../components/home/CareerCategories';
 import FAQ from '../components/home/FAQ';
-import { getLenis } from '../hooks/useLenis';
+import FinalCTA from '../components/home/FinalCTA';
 
 export default function LandingPage() {
   const location = useLocation();
 
-  // Smooth scroll to anchor sections on page mount or hash change
   useEffect(() => {
     if (location.hash) {
       const timer = setTimeout(() => {
-        const hash = location.hash;
         const el =
-          document.querySelector(hash) ||
-          (hash === '#how-it-works' ? document.querySelector('#methodology') : null);
-        if (el) {
-          const lenis = getLenis();
-          if (lenis) {
-            lenis.scrollTo(el, { offset: -80, duration: 1.2 });
-          } else {
-            const y = el.getBoundingClientRect().top + window.scrollY - 80;
-            window.scrollTo({ top: y, behavior: 'smooth' });
-          }
-        }
-      }, 150);
+          document.querySelector(location.hash) ||
+          (location.hash === '#how-it-works' ? document.querySelector('#methodology') : null);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [location.hash]);
@@ -40,11 +30,12 @@ export default function LandingPage() {
       <Navbar />
       <main className="flex-1">
         <Hero />
-        <FloatingTrendCards />
+        <ProductOverview />
         <WhyCareerPilot />
         <HowItWorks />
         <CareerCategories />
         <FAQ />
+        <FinalCTA />
       </main>
       <Footer />
     </div>

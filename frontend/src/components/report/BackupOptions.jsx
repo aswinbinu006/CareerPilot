@@ -1,62 +1,52 @@
 import React, { useMemo } from 'react';
-import { Shield } from 'lucide-react';
 import { extractBackupFromMarkdown } from '../../utils/pathwayParser';
 
-export default function BackupOptions({ recommendation, markdownContent = '', stream = '' }) {
-  const mdBackups = useMemo(() => {
-    return extractBackupFromMarkdown(markdownContent);
-  }, [markdownContent]);
+export default function BackupOptions({ recommendation, markdownContent = '' }) {
+  const mdBackups = useMemo(() => extractBackupFromMarkdown(markdownContent), [markdownContent]);
+  const rawBackups = Array.isArray(recommendation?.backup_degrees)
+    ? recommendation.backup_degrees
+    : [];
 
-  const rawBackups = Array.isArray(recommendation?.backup_degrees) ? recommendation.backup_degrees : [];
-
-  // Merge dynamic AI markdown backups with recommendation backup degrees
   const backups = useMemo(() => {
-    if (mdBackups.length > 0) {
-      return mdBackups;
-    }
+    if (mdBackups.length > 0) return mdBackups;
     return rawBackups.map((deg) => ({
       title: deg,
-      desc: 'Provides parallel lateral eligibility into industry specializations and postgraduate admissions.',
+      desc: 'Parallel option for lateral eligibility and postgraduate admissions.',
     }));
   }, [mdBackups, rawBackups]);
 
-  if (backups.length === 0) {
-    return null;
-  }
+  if (backups.length === 0) return null;
 
   return (
-    <div className="w-full p-8 rounded-2xl bg-secondary/60 border border-borderMuted mb-10">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-textSecondary mb-2">
-        <Shield className="w-3.5 h-3.5 text-accent" />
-        <span>RISK MITIGATION & CONTINGENCIES</span>
+    <section className="w-full p-6 rounded-xl bg-surface border border-borderMuted shadow-subtle space-y-4">
+      <div className="space-y-1">
+        <p className="text-[12px] font-semibold text-accent">Alternatives</p>
+        <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-textPrimary">
+          Backup pathways
+        </h3>
+        <p className="text-[14px] text-textSecondary max-w-[60ch]">
+          If cutoffs or interests shift, these parallel options keep similar doors open.
+        </p>
       </div>
-      <h3 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-3">
-        Parallel Backup Trajectories
-      </h3>
-      <p className="text-textSecondary text-sm leading-relaxed mb-6 max-w-2xl">
-        Academic excellence requires both ambitious primary goals and practical contingencies. If entrance cutoffs or personal preferences shift, these parallel paths preserve momentum without sacrificing career earnings.
-      </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {backups.map((deg, idx) => (
           <div
             key={idx}
-            className="p-5 rounded-xl bg-background border border-borderMuted flex items-start gap-3"
+            className="p-4 rounded-lg bg-surfaceLight border border-borderMuted flex items-start gap-3"
           >
-            <div className="w-6 h-6 rounded-full bg-surface border border-borderMuted flex items-center justify-center text-accent text-xs font-mono flex-shrink-0 mt-0.5">
+            <span className="font-mono text-[12px] font-medium text-accent tabular-nums pt-0.5 shrink-0">
               0{idx + 1}
-            </div>
+            </span>
             <div>
-              <h4 className="font-serif text-lg text-textPrimary mb-1">
+              <h4 className="text-[15px] font-semibold text-textPrimary mb-1">
                 {deg.title}
               </h4>
-              <p className="text-xs text-textSecondary leading-relaxed">
-                {deg.desc}
-              </p>
+              <p className="text-[13px] text-textSecondary leading-relaxed">{deg.desc}</p>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

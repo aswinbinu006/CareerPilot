@@ -89,7 +89,7 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   const start = version;
-  const publicCall = ['/auth/login', '/auth/signup', '/health', '/v2/demo', '/auth/reset/request',
+  const publicCall = ['/auth/login', '/auth/signup', '/health', '/v2/demo', '/v2/directions', '/auth/reset/request',
     '/auth/reset/confirm', '/auth/verify/confirm'].includes(endpoint);
   const token = publicCall ? null : session()?.token;
   const headers = {
@@ -169,32 +169,53 @@ async function request(endpoint, options = {}, timeoutMs = 90000) {
   }
 }
 
+let healthInFlight = null;
+let directionsInFlight = null;
+
 export const api = {
   isAuthenticated: () => Boolean(user && session()),
   getCurrentUser: () => session() ? user : null,
   sessionVersion: () => version,
 
-  // System Health
+  // System Health (deduplicated to prevent StrictMode/concurrent duplicate requests)
   checkHealth: async (timeoutMs = 6000) => {
-    try {
-      const res = await request('/health', { method: 'GET' }, timeoutMs);
-      const isHealthy = res && (res.status === 'healthy' || res.status === 'ok');
-      window.dispatchEvent(new CustomEvent('careerpilot_backend_status', {
-        detail: { isDown: !isHealthy, data: res }
-      }));
-      return { status: isHealthy ? 'healthy' : 'offline', data: res };
-    } catch (err) {
-      window.dispatchEvent(new CustomEvent('careerpilot_backend_status', {
-        detail: { isDown: true, error: err.message, status: err.status || 0 }
-      }));
-      return { status: 'offline', error: err.message, statusCode: err.status || 0 };
-    }
+    if (healthInFlight) return healthInFlight;
+    healthInFlight = (async () => {
+      try {
+        const res = await request('/health', { method: 'GET' }, timeoutMs);
+        const isHealthy = res && (res.status === 'healthy' || res.status === 'ok');
+        window.dispatchEvent(new CustomEvent('careerpilot_backend_status', {
+          detail: { isDown: !isHealthy, data: res }
+        }));
+        return { status: isHealthy ? 'healthy' : 'offline', data: res };
+      } catch (err) {
+        window.dispatchEvent(new CustomEvent('careerpilot_backend_status', {
+          detail: { isDown: true, error: err.message, status: err.status || 0 }
+        }));
+        return { status: 'offline', error: err.message, statusCode: err.status || 0 };
+      } finally {
+        healthInFlight = null;
+      }
+    })();
+    return healthInFlight;
   },
 
   signup: data => authenticate('/auth/signup', data),
   login: data => authenticate('/auth/login', data),
   verification: () => request('/auth/verification', {}, 10000),
   demo: () => request('/v2/demo', {}, 10000),
+  directions: () => {
+    if (directionsInFlight) return directionsInFlight;
+    directionsInFlight = request('/v2/directions', { credentials: 'omit' }, 10000).finally(() => {
+      directionsInFlight = null;
+    });
+    return directionsInFlight;
+  },
+  deleteReport: async id => {
+    const result = await request('/v2/reports/' + encodeURIComponent(id), { method: 'DELETE' }, 10000);
+    if (result?.status !== 'deleted') throw new ApiError('Deletion unconfirmed.', 502);
+    return result;
+  },
   getAlerts: () => request('/v2/alerts', {}, 10000),
   saveAlerts: prefs => request('/v2/alerts', { method: 'POST', body: JSON.stringify(prefs) }, 10000),
   accountLink: async (kind, payload) => {
@@ -313,7 +334,6 @@ export const api = {
         message,
         session_id: sessionId,
         remember,
-        user_email: userEmail,
       }),
     }, 60000),
 
@@ -327,14 +347,12 @@ export const api = {
     }
   },
 
-  clearMentorHistory: async (sessionId = null, userEmail = null) => {
-    try {
-      const params = new URLSearchParams();
-      if (sessionId) params.append('session_id', sessionId);
-      return await request(`/mentor/history?${params.toString()}`, { method: 'DELETE' }, 10000);
-    } catch (err) {
-      return { status: 'error' };
-    }
+  clearMentorHistory: async (sessionId) => {
+    if (!sessionId) throw new ApiError('Choose a report first.', 400);
+    const result = await request('/mentor/history?' + new URLSearchParams({ session_id: sessionId }),
+      { method: 'DELETE' }, 10000);
+    if (result?.status !== 'cleared') throw new ApiError('Deletion unconfirmed.', 502);
+    return result;
   },
 
   getMentorStarters: async (sessionId = null, userEmail = null) => {

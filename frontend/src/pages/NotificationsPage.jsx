@@ -1,17 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
-import { Bell, CheckCheck, Calendar, Award, GraduationCap, Compass, ArrowUpRight, Sparkles } from 'lucide-react';
+import { SkeletonList } from '../components/common/Skeleton';
+import { Bell, CheckCheck, Calendar, Award, GraduationCap, Compass, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import gsap from 'gsap';
 import { api } from '../services/api';
+import { useSlidingIndicator } from '../hooks/useGSAPReveal';
 
 export default function NotificationsPage() {
   const [filter, setFilter] = useState('all');
   const [notifications, setNotifications] = useState([]);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
-  const containerRef = useRef(null);
+  const { containerRef: filterRef, register: registerFilter, indicatorStyle: filterIndicator } = useSlidingIndicator(filter);
 
   useEffect(() => {
     const loadDynamicNotifications = async () => {
@@ -26,19 +27,23 @@ export default function NotificationsPage() {
         if (response && Array.isArray(response.recent_sessions)) {
           realSessions = response.recent_sessions;
         }
-      } catch { setFailed(true); setLoading(false); return; }
+      } catch {
+        setFailed(true);
+        setLoading(false);
+        return;
+      }
 
       const userNotifications = [];
-
-      // 1. Dynamic User Assessment Status
       if (realSessions.length > 0) {
         realSessions.forEach((s, idx) => {
           userNotifications.push({
             id: `session-${s.session_id || idx}`,
             category: 'career',
             title: `Assessment Dossier Finalized: ${s.recommended_degree}`,
-            desc: `Deliberation complete for ${s.student_name || user?.name || 'Class 12 Candidate'}. Your report is ready to review.`,
-            time: s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Recent',
+            desc: `Report ready for ${s.student_name || user?.name || 'Student'}.`,
+            time: s.created_at
+              ? new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+              : 'Recent',
             read: false,
             icon: Compass,
             link: `/report/${s.session_id}`,
@@ -49,24 +54,23 @@ export default function NotificationsPage() {
         userNotifications.push({
           id: 'welcome-01',
           category: 'career',
-          title: 'Welcome to CareerPilot Advisory',
-          desc: 'Complete your 8-step Class 12 evaluation to generate your career suggestions and roadmap.',
-          time: 'Getting Started',
+          title: 'Welcome to CareerPilot',
+          desc: 'Complete the 8-step evaluation to generate career suggestions and practical activities.',
+          time: 'Getting started',
           read: false,
-          icon: Sparkles,
+          icon: Compass,
           link: '/assessment',
           isExternal: false,
         });
       }
 
-      // 2. Verified Official National Advisories (Real Public Sources: NTA & NSP)
       const officialBulletins = [
         {
           id: 'official-cuet',
           category: 'exams',
           title: 'CUET-UG reference link',
-          desc: 'National Testing Agency (NTA) official notification gateway for central and state university admissions.',
-          time: 'NTA Official',
+          desc: 'National Testing Agency (NTA) gateway for central and state university admissions.',
+          time: 'NTA',
           read: true,
           icon: Calendar,
           link: 'https://cuet.nta.nic.in/',
@@ -77,7 +81,7 @@ export default function NotificationsPage() {
           category: 'career',
           title: 'National Scholarship Portal (NSP) Central Sector Scheme',
           desc: 'Check the latest scholarship notice for eligibility and deadlines.',
-          time: 'NSP Portal',
+          time: 'NSP',
           read: true,
           icon: Award,
           link: 'https://scholarships.gov.in',
@@ -87,8 +91,8 @@ export default function NotificationsPage() {
           id: 'official-nta',
           category: 'exams',
           title: 'NTA National Admissions & Examination Portal',
-          desc: 'Centralized public gateway for national eligibility evaluations and official exam schedules.',
-          time: 'NTA Calendar',
+          desc: 'Public gateway for national exam notices and schedules.',
+          time: 'NTA',
           read: true,
           icon: GraduationCap,
           link: 'https://nta.ac.in',
@@ -97,31 +101,34 @@ export default function NotificationsPage() {
       ];
 
       let read = [];
-      try { read = JSON.parse(sessionStorage.getItem('careerpilot_report_read') || '[]'); } catch {}
-      const reports = prefs.reports ? userNotifications.map(item => ({
-        ...item, read: Array.isArray(read) && read.includes(item.id),
-      })) : [];
-      setNotifications([...reports, ...officialBulletins.filter(item =>
-        item.id === 'official-nsp' ? prefs.scholarships : prefs.exams)]);
+      try {
+        read = JSON.parse(sessionStorage.getItem('careerpilot_report_read') || '[]');
+      } catch {}
+      const reports = prefs.reports
+        ? userNotifications.map((item) => ({
+            ...item,
+            read: Array.isArray(read) && read.includes(item.id),
+          }))
+        : [];
+      setNotifications([
+        ...reports,
+        ...officialBulletins.filter((item) =>
+          item.id === 'official-nsp' ? prefs.scholarships : prefs.exams
+        ),
+      ]);
       setLoading(false);
     };
 
     loadDynamicNotifications();
   }, []);
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !containerRef.current) return;
-
-    gsap.fromTo(
-      containerRef.current,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }
-    );
-  }, [filter, loading]);
-
   const markAllRead = () => {
-    try { sessionStorage.setItem('careerpilot_report_read', JSON.stringify(notifications.map(n => n.id))); } catch {}
+    try {
+      sessionStorage.setItem(
+        'careerpilot_report_read',
+        JSON.stringify(notifications.map((n) => n.id))
+      );
+    } catch {}
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
@@ -138,107 +145,111 @@ export default function NotificationsPage() {
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
       <Navbar />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-14">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 mb-8 border-b border-borderMuted">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-6 py-10 sm:py-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-6 border-b border-borderMuted">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-borderMuted text-xs font-mono text-accent mb-3">
-              <Bell className="w-3.5 h-3.5" />
-              <span>STUDENT INTELLIGENCE DISPATCHES</span>
-            </div>
-            <h1 className="font-serif text-3xl sm:text-4xl text-textPrimary">
-              Advisory Dispatches & Deadlines
+            <p className="text-[13px] font-medium text-textMuted mb-1">Inbox</p>
+            <h1 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] text-textPrimary">
+              Notifications
             </h1>
-            <p className="text-xs sm:text-sm text-textSecondary mt-1">
+            <p className="text-[14px] text-textSecondary mt-1">
               Your saved reports and official links. Check each portal for current deadlines.
             </p>
           </div>
 
           {unreadCount > 0 && (
             <button
+              type="button"
               onClick={markAllRead}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface border border-borderMuted text-xs font-mono text-textSecondary hover:text-textPrimary hover:border-accent/40 transition-all cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface hover:bg-surfaceLight border border-borderMuted text-[13px] font-medium text-textPrimary transition-colors cursor-pointer self-start sm:self-auto shrink-0"
             >
               <CheckCheck className="w-4 h-4 text-accent" />
-              <span>Mark all as read</span>
+              <span>Mark all read</span>
             </button>
           )}
         </div>
 
-        {/* Filters */}
-        <div className="flex items-center gap-2 mb-8 overflow-x-auto pb-2">
-          {['all', 'unread', 'career', 'exams'].map((f) => (
+        <div
+          ref={filterRef}
+          className="relative flex items-center gap-0.5 p-1 rounded-lg bg-secondary border border-borderMuted mb-6 w-fit max-w-full overflow-x-auto"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute top-1 bottom-1 rounded-md bg-surface shadow-subtle transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              opacity: filterIndicator.opacity,
+              left: filterIndicator.left,
+              width: filterIndicator.width,
+            }}
+          />
+          {[
+            ['all', `All (${notifications.length})`],
+            ['unread', `Unread (${unreadCount})`],
+            ['career', 'Reports & Aid'],
+            ['exams', 'Exam Portals'],
+          ].map(([key, label]) => (
             <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-                filter === f
-                  ? 'bg-charcoal dark:bg-accent text-white font-semibold shadow-xs'
-                  : 'bg-surface hover:bg-surfaceLight text-textSecondary border border-borderMuted hover:border-accent/40'
+              key={key}
+              ref={registerFilter(key)}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`relative z-10 px-3 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
+                filter === key
+                  ? 'text-textPrimary'
+                  : 'text-textSecondary hover:text-textPrimary'
               }`}
             >
-              {f === 'all'
-                ? `All (${notifications.length})`
-                : f === 'unread'
-                ? `Unread (${unreadCount})`
-                : f === 'career'
-                ? 'Assessments & Aid'
-                : 'National Portals'}
+              {label}
             </button>
           ))}
         </div>
 
-        {/* Notifications List */}
-        <div ref={containerRef} className="space-y-4">
-          {filteredNotifications.length === 0 ? (
-            <div className="py-16 text-center rounded-2xl bg-surface/50 border border-dashed border-borderMuted">
-              <Bell className="w-8 h-8 text-textMuted mx-auto mb-3 opacity-60" />
-              <h3 className="font-serif text-xl text-textPrimary mb-1">
-                You're completely caught up.
-              </h3>
-              <p className="text-xs text-textSecondary">
-                {failed ? 'Could not load notifications. Please retry.' : 'No notifications in this view.'}
-              </p>
-            </div>
-          ) : (
-            filteredNotifications.map((item) => {
+        {loading ? (
+          <SkeletonList count={4} />
+        ) : filteredNotifications.length === 0 ? (
+          <div className="py-14 px-6 text-center rounded-xl bg-surface border border-dashed border-borderStrong">
+            <Bell className="w-6 h-6 text-textMuted mx-auto mb-3" />
+            <h3 className="text-[17px] font-semibold text-textPrimary mb-1">
+              You’re caught up
+            </h3>
+            <p className="text-[13px] text-textSecondary">
+              {failed
+                ? 'Could not load notifications. Please retry.'
+                : 'No notifications in this view.'}
+            </p>
+          </div>
+        ) : (
+          <div key={filter} className="bg-surface border border-borderMuted rounded-xl divide-y divide-borderMuted overflow-hidden animate-fade-in">
+            {filteredNotifications.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.id}
-                  className={`p-6 rounded-2xl border transition-all duration-300 flex items-start gap-4 ${
-                    !item.read
-                      ? 'bg-surface border-accent/30 shadow-xs'
-                      : 'bg-surface/60 border-borderMuted hover:border-accent/40'
+                  className={`p-5 flex items-start gap-4 transition-colors ${
+                    !item.read ? 'bg-accent-light/40' : ''
                   }`}
                 >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  <span
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                       !item.read
-                        ? 'bg-accent text-white shadow-xs'
-                        : 'bg-background text-textSecondary border border-borderMuted'
+                        ? 'bg-accent text-white'
+                        : 'bg-secondary text-textSecondary'
                     }`}
                   >
-                    <Icon className="w-5 h-5 stroke-[1.75]" />
-                  </div>
+                    <Icon className="w-4 h-4 stroke-[1.75]" />
+                  </span>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-4 mb-1">
-                      <h4
-                        className={`font-serif text-lg leading-snug ${
-                          !item.read
-                            ? 'text-textPrimary font-semibold'
-                            : 'text-textPrimary font-normal'
-                        }`}
-                      >
+                    <div className="flex items-start justify-between gap-4 mb-1">
+                      <h4 className="text-[15px] font-semibold text-textPrimary leading-snug">
                         {item.title}
                       </h4>
-                      <span className="text-[11px] font-mono text-textMuted flex-shrink-0">
+                      <span className="text-[12px] text-textMuted shrink-0 tabular-nums">
                         {item.time}
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-textSecondary leading-relaxed mb-3">
+                    <p className="text-[13px] text-textSecondary leading-relaxed mb-2.5">
                       {item.desc}
                     </p>
 
@@ -247,26 +258,26 @@ export default function NotificationsPage() {
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline"
                       >
-                        <span>Official Portal</span>
+                        <span>Official portal</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </a>
                     ) : (
                       <Link
                         to={item.link}
-                        className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline"
                       >
-                        <span>Open Details</span>
+                        <span>Open details</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </Link>
                     )}
                   </div>
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </main>
 
       <Footer />

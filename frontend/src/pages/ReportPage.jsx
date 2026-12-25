@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
-import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import { SkeletonRecommendationCard } from '../components/common/Skeleton';
 import EmptyState from '../components/common/EmptyState';
 import ErrorState from '../components/common/ErrorState';
 import Exploration from '../components/report/Exploration';
@@ -15,18 +15,14 @@ import SkillsRoadmap from '../components/report/SkillsRoadmap';
 import BackupOptions from '../components/report/BackupOptions';
 import Breadcrumbs from '../components/common/Breadcrumbs';
 import CopyButton from '../components/common/CopyButton';
-import { ArrowLeft, Compass, Printer, Share2, Check } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { api } from '../services/api';
-import MagneticButton from '../components/common/MagneticButton';
 
 export default function ReportPage() {
   const { sessionId } = useParams();
   const [reportData, setReportData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const articleRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -34,65 +30,25 @@ export default function ReportPage() {
     const loadData = async () => {
       setLoading(true);
       setError(null);
-
       setReportData(null);
       try {
         const result = await api.getReport(sessionId);
         if (isMounted) {
-          if (result) {
-            setReportData(result);
-          } else {
-            throw new Error('Report data not found for this session identifier.');
-          }
+          if (result) setReportData(result);
+          else throw new Error('Report data not found for this session identifier.');
         }
       } catch (err) {
-        if (isMounted) {
-          setError(err.message || 'Unable to retrieve your career report.');
-        }
+        if (isMounted) setError(err.message || 'Unable to retrieve your career report.');
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     };
 
-    if (sessionId) {
-      loadData();
-    }
-
+    if (sessionId) loadData();
     return () => {
       isMounted = false;
     };
   }, [sessionId]);
-
-  // Staggered scroll reveals across dossier sections
-  useEffect(() => {
-    if (loading || !reportData || !articleRef.current) return;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const sections = articleRef.current.children;
-      Array.from(sections).forEach((section) => {
-        gsap.fromTo(
-          section,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.65,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 85%',
-            },
-          }
-        );
-      });
-    }, articleRef);
-
-    return () => ctx.revert();
-  }, [loading, reportData]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
@@ -100,53 +56,45 @@ export default function ReportPage() {
 
       <Breadcrumbs
         customCrumbs={[
-          { label: 'Student Dossiers', path: '/dashboard' },
-          { label: `Session ${sessionId}`, path: `/report/${sessionId}` },
+          { label: 'Dashboard', path: '/dashboard' },
+          { label: `Report ${sessionId}`, path: `/report/${sessionId}` },
         ]}
       />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-8">
-        {/* Navigation Breadcrumb & Action Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 no-print">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-5 sm:px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-7 no-print">
           <Link
             to="/dashboard"
-            data-cursor="Dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-textSecondary hover:text-textPrimary transition-all hover:-translate-x-0.5"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-textSecondary hover:text-textPrimary transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Dashboard</span>
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to dashboard</span>
           </Link>
 
           {reportData && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <CopyButton
                 text={window.location.href}
                 label="Copy private link"
-                successLabel="Report Link Copied"
+                successLabel="Link copied"
               />
-
-              <MagneticButton>
-                <button
-                  onClick={() => window.print()}
-                  data-cursor="Print"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white rounded-full text-xs font-mono tracking-wide transition-all duration-200 shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Publication Dossier</span>
-                </button>
-              </MagneticButton>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-accent hover:bg-accent-hover text-white rounded-lg text-[13px] font-medium transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print report</span>
+              </button>
             </div>
           )}
         </div>
 
-        {/* Dynamic States */}
         {loading ? (
-          <div className="p-8 rounded-2xl bg-surface border border-borderMuted">
-            <LoadingSkeleton lines={6} />
-          </div>
+          <SkeletonRecommendationCard count={2} />
         ) : error ? (
           <ErrorState
-            title="Dossier Retrieval Failed"
+            title="Could not load report"
             message={error}
             onRetry={() => window.location.reload()}
           />
@@ -154,57 +102,51 @@ export default function ReportPage() {
           <EmptyState
             variant="assessments"
             title="Career report not found"
-            description="No record matching this session ID exists in the CareerPilot archive."
-            actionText="Start New Assessment"
+            description="No record matching this session ID exists in your account."
+            actionText="Start new assessment"
             actionLink="/assessment"
           />
         ) : (
-          <article ref={articleRef} className="w-full bg-background print:p-0 space-y-2">
-            {/* 1. Header */}
+          <article className="w-full space-y-6">
             <ReportHeader sessionData={reportData} />
 
             {reportData.recommendation?.version === 2 ? (
               <Exploration report={reportData} />
-            ) : <>
-            <p className="p-4 rounded-xl border border-borderMuted">Legacy report. Treat estimates and admission claims as unverified.</p>
-            <BestCareerMatch
-              recommendation={reportData.recommendation}
-              confidence={reportData.confidence}
-            />
+            ) : (
+              <>
+                <p className="p-4 rounded-xl border border-warning-border bg-warning-light text-warning text-[14px]">
+                  Legacy report. Treat estimates and admission claims as unverified.
+                </p>
+                <BestCareerMatch
+                  recommendation={reportData.recommendation}
+                  confidence={reportData.confidence}
+                />
+                <WhyThisFits
+                  recommendation={reportData.recommendation}
+                  markdownContent={reportData.report_markdown}
+                  stream={reportData.stream}
+                />
+                <ResearchSources pathway={reportData.pathway_research} />
+                <RoadmapTimeline
+                  recommendation={reportData.recommendation}
+                  markdownContent={reportData.report_markdown}
+                  stream={reportData.stream}
+                />
+                <SkillsRoadmap
+                  recommendation={reportData.recommendation}
+                  markdownContent={reportData.report_markdown}
+                  stream={reportData.stream}
+                />
+                <BackupOptions
+                  recommendation={reportData.recommendation}
+                  markdownContent={reportData.report_markdown}
+                  stream={reportData.stream}
+                />
+              </>
+            )}
 
-            {/* 3. Why This Fits */}
-            <WhyThisFits
-              recommendation={reportData.recommendation}
-              markdownContent={reportData.report_markdown}
-              stream={reportData.stream}
-            />
-
-            <ResearchSources pathway={reportData.pathway_research} />
-
-            {/* 7. Four-Year Roadmap */}
-            <RoadmapTimeline
-              recommendation={reportData.recommendation}
-              markdownContent={reportData.report_markdown}
-              stream={reportData.stream}
-            />
-
-            {/* 8. Emerging Skills */}
-            <SkillsRoadmap
-              recommendation={reportData.recommendation}
-              markdownContent={reportData.report_markdown}
-              stream={reportData.stream}
-            />
-
-            {/* 9. Backup Options */}
-            <BackupOptions
-              recommendation={reportData.recommendation}
-              markdownContent={reportData.report_markdown}
-              stream={reportData.stream}
-            />
-
-            </>}
-            <div className="pt-8 mt-12 border-t border-borderMuted text-xs font-mono text-textMuted flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span>CareerPilot Educational Advisory • Private student report</span>
+            <div className="pt-6 mt-10 border-t border-borderMuted text-[12px] text-textMuted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>CareerPilot · Private student report</span>
               <div className="flex items-center gap-2">
                 <span>Session ID:</span>
                 <CopyButton text={reportData.session_id} label={reportData.session_id} />

@@ -1,107 +1,66 @@
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { TrendingUp, ShieldCheck, Activity } from 'lucide-react';
+import React from 'react';
+import { Compass, Layers, ShieldCheck, BookOpen, IndianRupee } from 'lucide-react';
+import { useScrollStagger } from '../../hooks/useGSAPReveal';
 
-/**
- * Editorial floating trend callouts with sinusoidal ambient drift.
- * Designed to feel like physical printed cards gently suspended in space.
- */
 export default function FloatingTrendCards() {
-  const card1Ref = useRef(null);
-  const card2Ref = useRef(null);
-  const card3Ref = useRef(null);
+  const containerRef = useScrollStagger('[data-reveal]', { y: 14, stagger: 0.06, duration: 0.5 });
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const cards = [
-      { ref: card1Ref, yOffset: 7, rot: 1.2, duration: 4.2, delay: 0 },
-      { ref: card2Ref, yOffset: -8, rot: -1.4, duration: 4.8, delay: 0.6 },
-      { ref: card3Ref, yOffset: 6, rot: 0.9, duration: 5.2, delay: 1.2 },
-    ];
-
-    const tweens = cards.map(({ ref, yOffset, rot, duration, delay }) => {
-      if (!ref.current) return null;
-      return gsap.to(ref.current, {
-        y: yOffset,
-        rotateZ: rot,
-        duration: duration,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-        delay: delay,
-      });
-    });
-
-    return () => {
-      tweens.forEach((t) => t && t.kill());
-    };
-  }, []);
+  const capabilities = [
+    {
+      icon: Layers,
+      value: '4 academic streams',
+      detail: 'PCM, PCB, Commerce, and Arts & Law',
+    },
+    {
+      icon: Compass,
+      value: '27 career directions',
+      detail: 'From software and medicine to law and design',
+    },
+    {
+      icon: ShieldCheck,
+      value: '9-point rubric',
+      detail: 'Every matched phrase and weight is shown',
+    },
+    {
+      icon: BookOpen,
+      value: '27 reviewed sources',
+      detail: 'Public syllabus and institution references',
+    },
+    {
+      icon: IndianRupee,
+      value: 'Annual cost check',
+      detail: 'Compare tuition, housing, and confirmed aid',
+    },
+  ];
 
   return (
-    <div className="relative w-full max-w-7xl mx-auto px-6 py-6 no-print">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Trend Card 1 */}
-        <div
-          ref={card1Ref}
-          data-cursor="Trend"
-          className="p-4 rounded-2xl bg-surface/90 backdrop-blur-xs border border-borderMuted shadow-xs hover:shadow-md transition-shadow duration-300 flex items-start gap-3.5"
-        >
-          <div className="w-8 h-8 rounded-xl bg-accent-light border border-accent/20 flex items-center justify-center text-accent flex-shrink-0">
-            <TrendingUp className="w-4 h-4 stroke-[2]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-xs font-mono text-textSecondary tracking-wide mb-0.5">
-              <span>PCM & Computing</span>
-              <span className="text-accent font-semibold">+35% Hiring</span>
-            </div>
-            <p className="text-sm font-serif text-textPrimary font-normal truncate">
-              AI Infrastructure & Computational Systems
-            </p>
-          </div>
-        </div>
-
-        {/* Trend Card 2 */}
-        <div
-          ref={card2Ref}
-          data-cursor="Trend"
-          className="p-4 rounded-2xl bg-surface/90 backdrop-blur-xs border border-borderMuted shadow-xs hover:shadow-md transition-shadow duration-300 flex items-start gap-3.5"
-        >
-          <div className="w-8 h-8 rounded-xl bg-accent-light border border-accent/20 flex items-center justify-center text-accent flex-shrink-0">
-            <ShieldCheck className="w-4 h-4 stroke-[2]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-xs font-mono text-textSecondary tracking-wide mb-0.5">
-              <span>Commerce & Law</span>
-              <span className="text-accent font-semibold">+42% Growth</span>
-            </div>
-            <p className="text-sm font-serif text-textPrimary font-normal truncate">
-              Cyber Law, Fintech & Corporate Compliance
-            </p>
-          </div>
-        </div>
-
-        {/* Trend Card 3 */}
-        <div
-          ref={card3Ref}
-          data-cursor="Trend"
-          className="p-4 rounded-2xl bg-surface/90 backdrop-blur-xs border border-borderMuted shadow-xs hover:shadow-md transition-shadow duration-300 flex items-start gap-3.5"
-        >
-          <div className="w-8 h-8 rounded-xl bg-accent-light border border-accent/20 flex items-center justify-center text-accent flex-shrink-0">
-            <Activity className="w-4 h-4 stroke-[2]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-xs font-mono text-textSecondary tracking-wide mb-0.5">
-              <span>PCB & Healthcare</span>
-              <span className="text-accent font-semibold">+28% Demand</span>
-            </div>
-            <p className="text-sm font-serif text-textPrimary font-normal truncate">
-              Biomedical Genomics & Allied Clinical Care
-            </p>
-          </div>
+    <section className="w-full border-y border-borderMuted bg-surface no-print">
+      <div ref={containerRef} className="shell-fluid">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-borderMuted">
+          {capabilities.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.value}
+                data-reveal
+                className="py-5 sm:py-6 px-0 sm:px-5 first:sm:pl-0 last:sm:pr-0 flex items-start gap-3"
+              >
+                <span className="w-8 h-8 rounded-lg bg-accent-light text-accent flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="w-4 h-4 stroke-[1.9]" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-textPrimary leading-snug">
+                    {item.value}
+                  </div>
+                  <p className="text-[12px] sm:text-[13px] text-textSecondary leading-snug mt-0.5">
+                    {item.detail}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

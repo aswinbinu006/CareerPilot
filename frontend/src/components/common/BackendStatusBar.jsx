@@ -1,29 +1,27 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { ServerOff, RefreshCw, X, CheckCircle2, Wrench, AlertTriangle } from 'lucide-react';
+import { ServerOff, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 /**
- * BackendStatusBar
- * Monitors FastAPI backend availability via /health.
- * Displays a prominent notification whenever the backend is down (503, offline, or network failure),
- * informing visitors that the owner is working on the backend, with auto-retry and manual retry capabilities.
+ * Compact, non-intrusive backend connectivity indicator.
+ * Reports genuine /health or 5xx/network failures without dominating the page.
  */
 export default function BackendStatusBar() {
   const [isDown, setIsDown] = useState(false);
   const [restored, setRestored] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const [lastCheckError, setLastCheckError] = useState(null);
 
   const { showToast } = useToast();
-  const hasNotifiedToast = useRef(false);
   const wasDownRef = useRef(false);
+  const autoRetryCountRef = useRef(0);
+  const MAX_AUTO_RETRIES = 3;
 
-  // Health check handler
   const performHealthCheck = useCallback(async (isManualRetry = false) => {
     if (isManualRetry) {
       setIsRetrying(true);
+      autoRetryCountRef.current = 0;
     }
 
     try {
@@ -32,71 +30,42 @@ export default function BackendStatusBar() {
 
       if (!healthy) {
         setIsDown(true);
-        setLastCheckError(res?.error || 'Server unreachable');
-
-        // Notify user via toast on first site visit detection or status transition
-        if (!hasNotifiedToast.current || !wasDownRef.current) {
-          showToast(
-            'The server is unavailable. Please retry shortly.',
-            'error',
-            8000
-          );
-          hasNotifiedToast.current = true;
+        if (isManualRetry) {
+          showToast('Still unable to reach the server. Please retry shortly.', 'error', 5000);
         }
         wasDownRef.current = true;
       } else {
+        autoRetryCountRef.current = 0;
         if (wasDownRef.current) {
-          // It was previously down, now restored!
           setRestored(true);
           showToast('Connection to the server restored.', 'success', 4000);
           setTimeout(() => setRestored(false), 4500);
         }
         setIsDown(false);
         setIsDismissed(false);
-        setLastCheckError(null);
         wasDownRef.current = false;
       }
-    } catch (err) {
+    } catch {
       setIsDown(true);
-      setLastCheckError(err?.message || 'Server unreachable');
-
-      if (!hasNotifiedToast.current || !wasDownRef.current) {
-        showToast(
-          'The server is unavailable. Please retry shortly.',
-          'error',
-          8000
-        );
-        hasNotifiedToast.current = true;
+      if (isManualRetry) {
+        showToast('Still unable to reach the server. Please retry shortly.', 'error', 5000);
       }
       wasDownRef.current = true;
     } finally {
-      if (isManualRetry) {
-        setIsRetrying(false);
-      }
+      if (isManualRetry) setIsRetrying(false);
     }
   }, [showToast]);
 
-  // Initial site visit health check
   useEffect(() => {
-    // Check backend health immediately when visitor lands on the site
     performHealthCheck();
 
-    // Listen to global backend status events dispatched by api.js
     const handleBackendStatus = (e) => {
-      const { isDown: serverDown, error } = e.detail || {};
+      const { isDown: serverDown } = e.detail || {};
       if (serverDown) {
         setIsDown(true);
-        setLastCheckError(error || 'Server unavailable');
-        if (!hasNotifiedToast.current || !wasDownRef.current) {
-          showToast(
-            'The server is unavailable. Please retry shortly.',
-            'error',
-            8000
-          );
-          hasNotifiedToast.current = true;
-        }
         wasDownRef.current = true;
       } else if (serverDown === false && wasDownRef.current) {
+        autoRetryCountRef.current = 0;
         setIsDown(false);
         setRestored(true);
         showToast('Connection to the server restored.', 'success', 4000);
@@ -105,11 +74,10 @@ export default function BackendStatusBar() {
       }
     };
 
-    // Re-check when browser comes back online
     const handleOnline = () => {
+      autoRetryCountRef.current = 0;
       performHealthCheck();
     };
-
     window.addEventListener('careerpilot_backend_status', handleBackendStatus);
     window.addEventListener('online', handleOnline);
 
@@ -119,81 +87,65 @@ export default function BackendStatusBar() {
     };
   }, [performHealthCheck, showToast]);
 
-  // Auto-retry polling every 30 seconds if the backend is down
   useEffect(() => {
-    if (!isDown) return;
-
-    const intervalId = setInterval(() => {
+    if (!isDown || autoRetryCountRef.current >= MAX_AUTO_RETRIES) return;
+    const delayMs = 30000 * Math.pow(2, autoRetryCountRef.current);
+    const timerId = setTimeout(() => {
+      autoRetryCountRef.current += 1;
       performHealthCheck(false);
-    }, 30000);
-
-    return () => clearInterval(intervalId);
+    }, delayMs);
+    return () => clearTimeout(timerId);
   }, [isDown, performHealthCheck]);
 
-  // If restored, show temporary recovery bar
   if (restored) {
     return (
       <aside
+        role="status"
         aria-label="Backend status notice"
-        className="w-full py-2 px-4 bg-emerald-500/15 dark:bg-emerald-950/80 border-b border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-mono text-center flex items-center justify-center gap-2 animate-fade-in no-print"
+        className="w-full py-1.5 bg-accent-light border-b border-accent/20 text-accent text-[12px] font-medium no-print"
       >
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" />
-        <span>
-          <strong>Backend Connected:</strong> AI advisory engine and live assessment services are online.
-        </span>
+        <div className="shell-fluid flex items-center justify-center gap-2">
+          <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
+          <span>Backend connection restored.</span>
+        </div>
       </aside>
     );
   }
 
-  // If not down or user dismissed the banner, don't render the top bar
-  if (!isDown || isDismissed) {
-    return null;
-  }
+  if (!isDown || isDismissed) return null;
 
   return (
     <aside
+      role="status"
       aria-label="Backend status notice"
-      className="w-full relative z-40 bg-gradient-to-r from-amber-500/15 via-red-500/10 to-amber-500/15 dark:from-red-950/80 dark:via-amber-950/70 dark:to-red-950/80 border-b border-amber-500/30 dark:border-red-500/30 backdrop-blur-md px-4 py-3 text-textPrimary shadow-sm transition-all duration-300 no-print"
+      className="w-full bg-warning-light border-b border-warning-border text-textPrimary no-print"
     >
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-        {/* Left side: Alert badge & Primary Message */}
-        <div className="flex items-center gap-3">
-          <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400">
-            <ServerOff className="w-4 h-4 animate-pulse" />
-          </div>
-
-          <div className="flex flex-col text-left">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-red-700 dark:text-red-300 text-sm">
-                The server is unavailable. Please retry shortly.
-              </span>
-              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20">
-                <Wrench className="w-2.5 h-2.5" /> Maintenance In Progress
-              </span>
-            </div>
-            <p className="text-textSecondary text-[11px] mt-0.5">
-              Live AI assessment processing, report generation, and career mentor chat are temporarily paused while updates are applied.
-            </p>
-          </div>
+      <div className="shell-fluid py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div className="flex items-center gap-2 min-w-0">
+          <ServerOff className="w-3.5 h-3.5 text-warning shrink-0" />
+          <span className="truncate sm:whitespace-normal">
+            <strong className="font-semibold text-warning">Offline preview:</strong>{' '}
+            <span className="text-textSecondary">
+              Saved accounts and live report generation require the backend server.
+            </span>
+          </span>
         </div>
 
-        {/* Right side: Action controls */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={() => performHealthCheck(true)}
             disabled={isRetrying}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface dark:bg-surface/80 border border-borderMuted hover:border-accent text-textPrimary hover:text-accent font-medium text-xs shadow-xs transition-colors disabled:opacity-50"
-            title="Check backend status now"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-surface border-[1.5px] border-borderStrong hover:bg-secondary text-textPrimary font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`w-3 h-3 ${isRetrying ? 'animate-spin text-accent' : ''}`} />
-            <span>{isRetrying ? 'Checking...' : 'Retry Connection'}</span>
+            <RefreshCw className={`w-3 h-3 ${isRetrying ? 'animate-spin' : ''}`} />
+            <span>{isRetrying ? 'Checking' : 'Retry'}</span>
           </button>
-
           <button
+            type="button"
             onClick={() => setIsDismissed(true)}
-            className="p-1.5 rounded-lg text-textMuted hover:text-textPrimary hover:bg-surface transition-colors"
             aria-label="Dismiss backend maintenance notification"
-            title="Dismiss notice"
+            className="p-1.5 text-textPrimary hover:text-accent text-sm font-medium transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -25,7 +25,8 @@ def client(app):
 
 @pytest.fixture
 def student():
-    return dict(email="student@example.invalid", name="Synthetic Student", password="Demo-Credential-123")
+    return dict(email="student@example.invalid", name="Synthetic Student", password="Demo-Credential-123",
+                adult_account=True)
 
 
 @pytest.fixture

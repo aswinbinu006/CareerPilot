@@ -1,153 +1,110 @@
-import React, { useEffect, useRef } from 'react';
-import SectionHeader from '../common/SectionHeader';
-import { UserCheck, BrainCircuit, Search, FileText } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React from 'react';
+import panel1 from '../../assets/manga/panel-1-assess.webp';
+import panel2 from '../../assets/manga/panel-2-discover.webp';
+import panel3 from '../../assets/manga/panel-3-understand.webp';
+import panel4 from '../../assets/manga/panel-4-plan.webp';
+import ProgressiveImage from '../common/ProgressiveImage';
 
 export default function HowItWorks() {
-  const containerRef = useRef(null);
-  const lineRef = useRef(null);
-
-  const steps = [
+  const panels = [
     {
-      number: '01',
-      title: 'Tell us what matters',
-      role: 'Your profile',
-      description:
-        'Describe your subjects, interests and goals. Add your marks, preferred location and budget for planning.',
-      icon: UserCheck,
+      num: '01',
+      title: 'Assess',
+      caption: 'Identify your interests, strengths, and stream.',
+      bubble: '“What do I actually enjoy?”',
+      img: panel1,
+      alt: 'Student writing strengths and interests in a notebook under a glowing desk lamp',
+      accent: '#2448D8',
+      fg: '#FFFFFF',
     },
     {
-      number: '02',
-      title: 'See why a field matched',
-      role: 'Preference scoring',
-      description:
-        'The report shows each matched phrase and its weight. This measures overlap with your answers, not ability or admission chances.',
-      icon: BrainCircuit,
+      num: '02',
+      title: 'Discover',
+      caption: 'Spread out ranked career options from 27 paths.',
+      bubble: '“So many real options!”',
+      img: panel2,
+      alt: 'Student excitedly spreading career cards and blueprints across a desk',
+      accent: '#F4C430',
+      fg: '#171717',
     },
     {
-      number: '03',
-      title: 'Check the source',
-      role: 'Official references',
-      description:
-        'Open the cited authority for more context and check the current programme bulletin before applying.',
-      icon: Search,
+      num: '03',
+      title: 'Understand',
+      caption: 'Trace every recommendation to your answers.',
+      bubble: '“Every match shows why.”',
+      img: panel3,
+      alt: 'Student inspecting matching logic arrows with a magnifying glass',
+      accent: '#397D54',
+      fg: '#FFFFFF',
     },
     {
-      number: '04',
-      title: 'Test a direction',
-      role: 'Next steps',
-      description:
-        'Try a suggested activity, record your progress and calculate the annual cost using figures you have checked.',
-      icon: FileText,
+      num: '04',
+      title: 'Plan',
+      caption: 'Chart education pathways and annual INR costs.',
+      bubble: '“Now I have a plan.”',
+      img: panel4,
+      alt: 'Student drawing a stepped pathway roadmap beside a brass compass and ledgers',
+      accent: '#B9363E',
+      fg: '#FFFFFF',
     },
   ];
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !containerRef.current) return;
-
-    const ctx = gsap.context(() => {
-      // 1. Dynamic progressive line drawing on scroll
-      if (lineRef.current) {
-        gsap.fromTo(
-          lineRef.current,
-          { scaleY: 0, transformOrigin: 'top center' },
-          {
-            scaleY: 1,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top 70%',
-              end: 'bottom 80%',
-              scrub: 1,
-            },
-          }
-        );
-      }
-
-      // 2. Staggered reveal for timeline stages
-      const stageCards = containerRef.current.querySelectorAll('.timeline-stage');
-      stageCards.forEach((card, index) => {
-        gsap.fromTo(
-          card,
-          { opacity: 0, x: 28 },
-          {
-            opacity: 1,
-            x: 0,
-            duration: 0.75,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 82%',
-            },
-          }
-        );
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <section id="how-it-works" className="w-full py-24 bg-background overflow-hidden relative">
-      <span id="methodology" className="absolute -top-24 pointer-events-none" />
-      <div ref={containerRef} className="max-w-7xl mx-auto px-6">
-        <SectionHeader
-          tag="How it works"
-          title="From your answers to a practical next step"
-          description="See the reasoning, compare alternatives and check what you still need to verify."
-          align="left"
-        />
+    <section
+      id="how-it-works"
+      data-tour="how-it-works"
+      className="w-full py-12 sm:py-16 bg-background border-b-[1.5px] border-borderStrong"
+    >
+      <div className="shell-fluid">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <h2
+            className="font-serif font-semibold text-textPrimary leading-[1.06] tracking-[-0.025em]"
+            style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.5rem)' }}
+          >
+            Four panels. <span className="italic">One clear plan.</span>
+          </h2>
+          <span className="font-mono text-xs text-textMuted">Read left to right →</span>
+        </div>
 
-        {/* Vertical Editorial Timeline */}
-        <div className="relative mt-16 max-w-4xl">
-          {/* Background Track Line: Terminating cleanly at final stage icon */}
-          <div className="absolute left-6 md:left-8 top-6 bottom-[88px] md:bottom-[80px] w-[2px] bg-borderMuted" />
-
-          {/* Animated Progress Line */}
-          <div
-            ref={lineRef}
-            className="absolute left-6 md:left-8 top-6 bottom-[88px] md:bottom-[80px] w-[2px] bg-accent z-0"
-          />
-
-          <div className="space-y-12">
-            {steps.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <div
-                  key={idx}
-                  className="timeline-stage relative flex items-start gap-4 md:gap-6 group"
+        {/* Genuine 4-Panel Manga Storyboard Spread */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 lg:gap-4">
+          {panels.map((panel) => (
+            <article
+              key={panel.num}
+              className="manga-panel bg-surface flex flex-col overflow-hidden"
+            >
+              {/* Illustrated Manga Panel Frame */}
+              <div className="relative border-b-[1.5px] border-borderStrong overflow-hidden">
+                <ProgressiveImage
+                  src={panel.img}
+                  alt={panel.alt}
+                  width={840}
+                  height={630}
+                  aspect="aspect-[4/3]"
+                  imgClassName="object-top"
+                />
+                {/* Crisp Corner Panel Number */}
+                <span
+                  className="absolute top-2.5 left-2.5 px-2 py-0.5 border-[1.5px] border-[#171717] font-mono text-xs font-bold shadow-panel-sm"
+                  style={{ backgroundColor: panel.accent, color: panel.fg }}
                 >
-                  {/* Step Node with hover micro-interaction */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-full bg-surface border-2 border-borderMuted flex items-center justify-center text-accent shadow-xs group-hover:scale-110 group-hover:border-accent transition-all duration-300">
-                    <Icon className="w-5 h-5 md:w-6 md:h-6 stroke-[1.75] transition-transform duration-300 group-hover:rotate-6" />
-                  </div>
+                  {panel.num}
+                </span>
+                {/* Subtle Restrained Manga Speech Caption */}
+                <span className="absolute bottom-2.5 right-2.5 max-w-[82%] px-2.5 py-1 bg-white/95 text-[#171717] border-[1.5px] border-[#171717] font-serif italic text-xs leading-tight shadow-panel-sm">
+                  {panel.bubble}
+                </span>
+              </div>
 
-                  {/* Step Content */}
-                  <div className="flex-1 pt-1 md:pt-2">
-                    <div className="flex flex-wrap items-center gap-3 mb-2">
-                      <span className="font-mono text-xs text-textSecondary uppercase tracking-wider">
-                        STAGE {step.number}
-                      </span>
-                      <span className="text-borderMuted">•</span>
-                      <span className="text-xs font-mono font-medium text-accent bg-accent-light px-2.5 py-0.5 rounded border border-accent/20">
-                        {step.role}
-                      </span>
-                    </div>
-
-                    <h3 className="font-serif text-2xl md:text-3xl text-textPrimary mb-3 group-hover:text-accent transition-colors duration-200">
-                      {step.title}
-                    </h3>
-
-                    <p className="text-textSecondary text-sm md:text-base leading-relaxed max-w-2xl">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+              {/* Panel Caption */}
+              <div className="p-4 space-y-1 flex-1 bg-surface">
+                <h3 className="font-serif font-semibold text-[24px] text-textPrimary leading-tight">
+                  {panel.title}
+                </h3>
+                <p className="text-sm text-textSecondary leading-snug">{panel.caption}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

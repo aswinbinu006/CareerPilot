@@ -1,156 +1,113 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, ShieldCheck, Heart } from 'lucide-react';
+import { ArrowUp, Compass } from 'lucide-react';
 
 export default function Footer() {
+  const columns = [
+    {
+      title: 'Publication',
+      links: [
+        { label: 'The Crossroads', to: '/#crossroads' },
+        { label: 'Career Intelligence', to: '/#intelligence' },
+        { label: 'Process', to: '/#how-it-works' },
+        { label: 'Sample Report', to: '/demo' },
+        { label: 'Explore Privately', to: '/explore' },
+      ],
+    },
+    {
+      title: 'Streams',
+      links: [
+        { label: 'PCM', to: '/assessment?stream=pcm' },
+        { label: 'PCB', to: '/assessment?stream=pcb' },
+        { label: 'Commerce', to: '/assessment?stream=commerce' },
+        { label: 'Arts & Law', to: '/assessment?stream=arts' },
+      ],
+    },
+    {
+      title: 'Support',
+      links: [
+        { label: 'FAQ', to: '/#faq' },
+        { label: 'Support Center', to: '/support' },
+        { label: 'Contact', to: '/contact' },
+        { label: 'Service Status', to: '/maintenance' },
+      ],
+    },
+    {
+      title: 'Legal',
+      links: [
+        { label: 'Privacy Policy', to: '/privacy' },
+        { label: 'Terms & Conditions', to: '/terms' },
+        { label: 'Cookie Preferences', to: '/cookies' },
+        { label: 'Account Settings', to: '/settings' },
+      ],
+    },
+  ];
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <footer className="w-full bg-secondary border-t border-borderMuted py-16 px-6 no-print">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-borderMuted/80">
-          {/* Brand & Manifesto */}
-          <div className="md:col-span-4 flex flex-col justify-between">
-            <div>
-              <Link to="/" className="flex items-center gap-3 mb-4 group inline-flex" data-cursor="Home">
-                <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white transition-transform group-hover:scale-105">
-                  <Compass className="w-4 h-4 stroke-[1.75]" />
-                </div>
-                <span className="font-serif text-2xl tracking-tight text-textPrimary group-hover:text-accent transition-colors">
-                  CareerPilot
-                </span>
-              </Link>
-              <p className="text-textSecondary text-xs sm:text-sm max-w-sm leading-relaxed mb-6">
-                A deliberate, human-centric academic advisory architecture designed for Class 12 graduates facing cross-stream transitions across India. Check current admissions details directly with the issuing authority.
-              </p>
-            </div>
-
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-accent bg-accent-light px-3 py-1.5 rounded border border-accent/20 self-start">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Check entry rules on official portals</span>
-            </div>
+    <footer className="w-full bg-[#171717] text-[#F5F3ED] border-t-[2px] border-[#171717] dark:border-[#303030] no-print mt-auto">
+      <div className="shell-fluid py-12 sm:py-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-10 pb-10 border-b border-white/15">
+          {/* End Credits Masthead Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <span className="w-8 h-8 rounded-[2px] bg-[#2448D8] border-[1.5px] border-white/30 flex items-center justify-center text-[#F4C430]">
+                <Compass className="w-4 h-4 stroke-[2.2]" />
+              </span>
+              <span className="font-serif text-[20px] font-bold tracking-[-0.02em] text-white">
+                CareerPilot
+              </span>
+            </Link>
+            <p className="text-sm text-[#D8D5CE] max-w-[34ch] leading-relaxed">
+              An editorial Class 12 career intelligence guide for India. Compare 27 paths transparently with reviewed public references.
+            </p>
+            <p className="font-mono text-xs text-[#F4C430]">
+              End credits · Free · No ads
+            </p>
           </div>
 
-          {/* Column 1: Academic Streams */}
-          <div className="md:col-span-2">
-            <h3 className="text-xs font-mono uppercase tracking-widest text-textPrimary mb-4 font-semibold">
-              Disciplines
-            </h3>
-            <ul className="space-y-2.5 text-xs font-mono text-textSecondary">
-              <li>
-                <Link to="/assessment?stream=pcm" className="hover:text-accent transition-colors">
-                  PCM & Computing
-                </Link>
-              </li>
-              <li>
-                <Link to="/assessment?stream=pcb" className="hover:text-accent transition-colors">
-                  PCB & Life Sciences
-                </Link>
-              </li>
-              <li>
-                <Link to="/assessment?stream=commerce" className="hover:text-accent transition-colors">
-                  Commerce & Finance
-                </Link>
-              </li>
-              <li>
-                <Link to="/assessment?stream=arts" className="hover:text-accent transition-colors">
-                  Arts, Law & Policy
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 2: Advisory Operations */}
-          <div className="md:col-span-2">
-            <h3 className="text-xs font-mono uppercase tracking-widest text-textPrimary mb-4 font-semibold">
-              Advisory
-            </h3>
-            <ul className="space-y-2.5 text-xs font-mono text-textSecondary">
-              <li>
-                <Link to="/assessment" className="hover:text-accent transition-colors">
-                  Start Evaluation
-                </Link>
-              </li>
-              <li>
-                <Link to="/dashboard" className="hover:text-accent transition-colors">
-                  Student Dossiers
-                </Link>
-              </li>
-              <li>
-                <Link to="/notifications" className="hover:text-accent transition-colors">
-                  Admissions Dispatches
-                </Link>
-              </li>
-              <li>
-                <Link to="/#methodology" className="hover:text-accent transition-colors">
-                  Agentic Architecture
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Legal & Fiduciary */}
-          <div className="md:col-span-2">
-            <h3 className="text-xs font-mono uppercase tracking-widest text-textPrimary mb-4 font-semibold">
-              Governance
-            </h3>
-            <ul className="space-y-2.5 text-xs font-mono text-textSecondary">
-              <li>
-                <Link to="/privacy" className="hover:text-accent transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="hover:text-accent transition-colors">
-                  Terms & Conditions
-                </Link>
-              </li>
-              <li>
-                <Link to="/cookies" className="hover:text-accent transition-colors">
-                  Cookie Preferences
-                </Link>
-              </li>
-              <li>
-                <Link to="/#methodology" className="hover:text-accent transition-colors">
-                  Open Access Charter
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Help & Liaison */}
-          <div className="md:col-span-2">
-            <h3 className="text-xs font-mono uppercase tracking-widest text-textPrimary mb-4 font-semibold">
-              Assistance
-            </h3>
-            <ul className="space-y-2.5 text-xs font-mono text-textSecondary">
-              <li>
-                <Link to="/support" className="hover:text-accent transition-colors">
-                  Support Center
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-accent transition-colors">
-                  Contact Secretariat
-                </Link>
-              </li>
-              <li>
-                <Link to="/settings" className="hover:text-accent transition-colors">
-                  Profile & Settings
-                </Link>
-              </li>
-              <li>
-                <Link to="/maintenance" className="hover:text-accent transition-colors">
-                  System Telemetry
-                </Link>
-              </li>
-            </ul>
+          {/* Structured Editorial Link Columns */}
+          <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-8">
+            {columns.map((col) => (
+              <div key={col.title}>
+                <h3 className="chapter-label text-[#F4C430] mb-3.5">{col.title}</h3>
+                <ul className="space-y-2 text-sm text-[#D8D5CE]">
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <Link
+                        to={link.to}
+                        className="hover:text-white transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:underline"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-textMuted">
-          <div>
-            &copy; {new Date().getFullYear()} CareerPilot Educational Technologies. All rights reserved.
+        {/* Bottom Utility Rule */}
+        <div className="pt-6 pb-10 sm:pb-0 sm:pr-44 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs font-mono text-[#D8D5CE]">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <span>&copy; {new Date().getFullYear()} CareerPilot AI</span>
+            <span className="hidden sm:inline text-white/25" aria-hidden="true">|</span>
+            <span>Verify dates, fees &amp; eligibility on official portals.</span>
           </div>
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Back to top"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-white/25 hover:border-[#F4C430] hover:text-[#F4C430] text-white text-xs font-mono transition-colors cursor-pointer"
+          >
+            <span>Top</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     </footer>

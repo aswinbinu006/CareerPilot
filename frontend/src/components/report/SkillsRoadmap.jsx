@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Sparkles, Layers, Terminal, BookMarked, Activity, Scale, Briefcase, Zap } from 'lucide-react';
+import { Layers, Terminal, BookMarked, Activity, Scale, Briefcase, Zap } from 'lucide-react';
 import { extractSkillsFromMarkdown } from '../../utils/pathwayParser';
 
 export default function SkillsRoadmap({ recommendation, markdownContent = '', stream = '' }) {
@@ -114,38 +114,37 @@ export default function SkillsRoadmap({ recommendation, markdownContent = '', st
   const skillCategories = dynamicSkills.length > 0 ? dynamicSkills : getStreamSkills();
 
   return (
-    <div className="w-full mb-10">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-textSecondary mb-2">
-        <Sparkles className="w-3.5 h-3.5 text-accent" />
-        <span>COMPETENCY BLUEPRINT</span>
+    <section className="w-full p-6 rounded-xl bg-surface border border-borderMuted shadow-subtle space-y-5">
+      <div className="space-y-1">
+        <p className="text-[12px] font-semibold text-accent">Skills</p>
+        <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-textPrimary">
+          Core competencies to build
+        </h3>
       </div>
-      <h3 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-6">
-        Emerging High-Value Skills
-      </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {skillCategories.map((cat, idx) => {
           const Icon = cat.icon;
           return (
             <div
               key={idx}
-              className="p-6 rounded-2xl bg-surface border border-borderMuted flex flex-col justify-between"
+              className="p-4 rounded-lg bg-surfaceLight border border-borderMuted flex flex-col justify-between space-y-3"
             >
               <div>
-                <div className="w-9 h-9 rounded-xl bg-background border border-borderMuted flex items-center justify-center text-accent mb-4">
+                <div className="w-8 h-8 rounded-md bg-surface border border-borderMuted flex items-center justify-center text-accent mb-3">
                   <Icon className="w-4 h-4 stroke-[1.75]" />
                 </div>
-                <h4 className="font-serif text-xl text-textPrimary mb-2">
+                <h4 className="text-[15px] font-semibold text-textPrimary mb-1.5">
                   {cat.category}
                 </h4>
-                <p className="text-xs text-textSecondary leading-relaxed mb-4">
+                <p className="text-[13px] text-textSecondary leading-relaxed mb-3">
                   {cat.desc}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {cat.skills.map((s, i) => (
                     <span
                       key={i}
-                      className="text-[11px] font-mono px-2.5 py-1 rounded bg-background border border-borderMuted text-textPrimary"
+                      className="text-[12px] px-2 py-0.5 rounded-md bg-surface border border-borderMuted text-textPrimary"
                     >
                       {s}
                     </span>
@@ -156,6 +155,6 @@ export default function SkillsRoadmap({ recommendation, markdownContent = '', st
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

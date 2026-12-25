@@ -1,59 +1,35 @@
-import React, { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useEffect, useState } from 'react';
 
-/**
- * 3-4px high-end scroll progress indicator anchored at the top of the viewport.
- * Dynamically tracks document progress and hides automatically on processing screens.
- */
 export default function ScrollProgressBar() {
-  const barRef = useRef(null);
-  const location = useLocation();
-
-  // Hide on processing screen as requested
-  const isHidden = location.pathname.startsWith('/processing');
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (isHidden || !barRef.current) return;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const bar = barRef.current;
-    
-    // Reset initial scale
-    gsap.set(bar, { scaleX: 0, transformOrigin: 'left center' });
-
-    const trigger = ScrollTrigger.create({
-      start: 'top top',
-      end: 'bottom bottom',
-      onUpdate: (self) => {
-        gsap.to(bar, {
-          scaleX: self.progress,
-          duration: 0.1,
-          ease: 'power1.out',
-          overwrite: 'auto',
-        });
-      },
-    });
-
-    return () => {
-      trigger.kill();
+    let ticking = false;
+    const update = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0);
+      ticking = false;
     };
-  }, [location.pathname, isHidden]);
-
-  if (isHidden) return null;
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(update);
+        ticking = true;
+      }
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 left-0 right-0 h-[3.5px] z-50 pointer-events-none bg-transparent"
+      className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none no-print bg-transparent"
     >
       <div
-        ref={barRef}
-        className="w-full h-full bg-accent shadow-[0_1px_8px_rgba(74,92,70,0.35)]"
-        style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
+        className="h-full bg-[#2448D8] transition-[width] duration-75 ease-out"
+        style={{ width: `${progress}%` }}
       />
     </div>
   );

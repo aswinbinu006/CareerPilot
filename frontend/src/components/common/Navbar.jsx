@@ -1,41 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Compass,
   User,
   LogOut,
   ArrowRight,
-  ArrowUpRight,
   Menu,
   X,
   Sun,
   Moon,
   LayoutDashboard,
   HelpCircle,
-  Sparkles,
 } from 'lucide-react';
-import gsap from 'gsap';
 import { api } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import ConfirmationModal from './ConfirmationModal';
-import { getLenis } from '../../hooks/useLenis';
 
 export default function Navbar() {
   const [currentUser, setCurrentUser] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('');
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   const { isDark, toggleTheme } = useTheme();
-  const headerRef = useRef(null);
-  const mobileMenuRef = useRef(null);
-  const lastScrollY = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Helper to safely extract user initials
   const getInitials = (name) => {
     if (!name || typeof name !== 'string') return 'CP';
     const parts = name.trim().split(/\s+/);
@@ -43,19 +34,6 @@ export default function Navbar() {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   };
 
-  // Slide down on first mount
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReducedMotion && headerRef.current) {
-      gsap.fromTo(
-        headerRef.current,
-        { y: -60, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' }
-      );
-    }
-  }, []);
-
-  // Sync user state on route changes and listen to auth events
   useEffect(() => {
     const syncUser = () => setCurrentUser(api.getCurrentUser());
     syncUser();
@@ -63,25 +41,10 @@ export default function Navbar() {
     window.addEventListener('careerpilot_auth_changed', syncUser);
     window.addEventListener('storage', syncUser);
 
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setIsScrolled(currentScrollY > 20);
-
-      // Hide/show based on scroll direction
-      if (currentScrollY > 120) {
-        if (currentScrollY > lastScrollY.current + 8) {
-          setIsVisible(false); // Scrolling down -> hide
-        } else if (currentScrollY < lastScrollY.current - 6) {
-          setIsVisible(true); // Scrolling up -> show
-        }
-      } else {
-        setIsVisible(true);
-      }
-
-      lastScrollY.current = currentScrollY;
-    };
-
+    const handleScroll = () => setIsScrolled(window.scrollY > 12);
     window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('careerpilot_auth_changed', syncUser);
@@ -89,29 +52,13 @@ export default function Navbar() {
     };
   }, [location.pathname]);
 
-  // Handle active navigation hash for public landing page
   useEffect(() => {
     setActiveTab(location.hash || '');
+    setMobileMenuOpen(false);
   }, [location.hash, location.pathname]);
 
-  // Animate mobile menu entrance with staggered GSAP
   useEffect(() => {
-    if (!mobileMenuRef.current) return;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-      if (!prefersReducedMotion) {
-        const links = mobileMenuRef.current.querySelectorAll('.mobile-nav-item');
-        gsap.fromTo(
-          links,
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power2.out' }
-        );
-      }
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
@@ -125,18 +72,19 @@ export default function Navbar() {
     navigate('/');
   };
 
-  // Public marketing links (shown only when NOT logged in)
   const publicNavLinks = [
-    { label: 'How It Works', href: '/#how-it-works', hash: '#how-it-works' },
-    { label: 'Streams & Careers', href: '/#streams', hash: '#streams' },
-    { label: 'FAQs', href: '/#faq', hash: '#faq' },
-    { label: 'Support', href: '/support', hash: '' },
+    { label: 'Crossroads', href: '/#crossroads', hash: '#crossroads' },
+    { label: 'Intelligence', href: '/#intelligence', hash: '#intelligence' },
+    { label: 'Process', href: '/#how-it-works', hash: '#how-it-works' },
+    { label: 'Streams', href: '/#streams', hash: '#streams' },
+    { label: 'Explore', href: '/explore', hash: '' },
+    { label: 'FAQ', href: '/#faq', hash: '#faq' },
   ];
 
-  // Authenticated student portal links (shown when logged in)
   const authenticatedNavLinks = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Assessment', href: '/assessment', icon: Compass },
+    { label: 'Explore', href: '/explore', icon: Compass },
     { label: 'Support', href: '/support', icon: HelpCircle },
   ];
 
@@ -145,44 +93,26 @@ export default function Navbar() {
     const el =
       document.querySelector(hash) ||
       (hash === '#how-it-works' ? document.querySelector('#methodology') : null);
-
     if (el) {
-      const lenis = getLenis();
-      if (lenis) {
-        lenis.scrollTo(el, { offset: -80, duration: 1.2 });
-      } else {
-        const y = el.getBoundingClientRect().top + window.scrollY - 80;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       window.history.pushState(null, '', hash);
       setActiveTab(hash);
     }
   };
 
   const handlePublicNavClick = (e, link) => {
-    if (link.hash) {
-      if (location.pathname === '/') {
-        e.preventDefault();
-        scrollToTarget(link.hash);
-      }
+    if (link.hash && location.pathname === '/') {
+      e.preventDefault();
+      scrollToTarget(link.hash);
     }
-    if (mobileMenuOpen) {
-      setMobileMenuOpen(false);
-    }
+    setMobileMenuOpen(false);
   };
 
   const handleLogoClick = (e) => {
-    if (mobileMenuOpen) {
-      setMobileMenuOpen(false);
-    }
+    setMobileMenuOpen(false);
     if (!currentUser && location.pathname === '/') {
       e.preventDefault();
-      const lenis = getLenis();
-      if (lenis) {
-        lenis.scrollTo(0, { duration: 1 });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       window.history.pushState(null, '', '/');
       setActiveTab('');
     }
@@ -193,211 +123,159 @@ export default function Navbar() {
   return (
     <>
       <header
-        ref={headerRef}
-        className={`sticky top-0 z-40 w-full transition-all duration-300 transform no-print ${
-          isVisible ? 'translate-y-0' : '-translate-y-full'
-        } ${
-          isScrolled
-            ? 'bg-background/90 backdrop-blur-md border-b border-borderMuted shadow-xs'
-            : 'bg-transparent border-b border-transparent'
+        className={`sticky top-0 z-40 w-full border-b-[1.5px] border-borderStrong transition-colors duration-200 no-print ${
+          isScrolled ? 'bg-background/95 backdrop-blur-md' : 'bg-background'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          {/* Brand Logo: Routes to /dashboard for authenticated students, / for public visitors */}
+        <div className="shell-fluid h-16 flex items-center justify-between gap-4">
+          {/* Masthead Wordmark */}
           <Link
             to={currentUser ? '/dashboard' : '/'}
             onClick={handleLogoClick}
-            className="flex items-center gap-3 group"
-            data-cursor={currentUser ? 'Dashboard' : 'Home'}
+            className="flex items-center gap-2.5 shrink-0 group min-h-[44px]"
           >
-            <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-white transition-all duration-300 group-hover:scale-105 group-hover:rotate-6 shadow-xs">
-              <Compass className="w-5 h-5 stroke-[1.75]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-2xl tracking-tight text-textPrimary leading-none transition-colors group-hover:text-accent">
-                CareerPilot
-              </span>
-              {currentUser ? (
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                  </span>
-                  <span className="text-[10px] uppercase tracking-widest text-textSecondary font-semibold">
-                    Student Portal
-                  </span>
-                </div>
-              ) : (
-                <span className="text-[10px] uppercase tracking-widest text-textSecondary font-medium mt-1">
-                  Class 12 Advisory
-                </span>
-              )}
-            </div>
+            <span className="w-8 h-8 rounded-[2px] bg-[#2448D8] border-[1.5px] border-borderStrong flex items-center justify-center text-[#F4C430] shadow-panel-sm transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
+              <Compass className="w-4 h-4 stroke-[2.2]" />
+            </span>
+            <span className="font-serif text-[22px] font-bold tracking-[-0.02em] text-textPrimary group-hover:text-accent transition-colors leading-none">
+              CareerPilot
+            </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-textSecondary">
-            {currentUser ? (
-              // Authenticated student links
-              authenticatedNavLinks.map((link) => {
-                const isActive =
-                  location.pathname === link.href ||
-                  (link.href !== '/dashboard' && location.pathname.startsWith(link.href));
-                const IconComponent = link.icon;
-                return (
-                  <Link
-                    key={link.label}
-                    to={link.href}
-                    className={`relative py-1 flex items-center gap-2 transition-colors cursor-pointer ${
-                      isActive
-                        ? 'text-textPrimary font-semibold'
-                        : 'text-textSecondary hover:text-textPrimary'
-                    }`}
-                  >
-                    <IconComponent className={`w-4 h-4 ${isActive ? 'text-accent' : 'opacity-70'}`} />
-                    <span>{link.label}</span>
-                    <span
-                      className={`absolute bottom-0 left-0 h-[2px] bg-accent transition-all duration-300 rounded-full ${
-                        isActive ? 'w-full opacity-100' : 'w-0 opacity-0'
-                      }`}
-                    />
-                  </Link>
-                );
-              })
-            ) : (
-              // Public visitor links
-              publicNavLinks.map((link) => {
-                const isActive = activeTab === link.hash && link.hash !== '';
-                return (
-                  <Link
-                    key={link.label}
-                    to={link.href}
-                    onClick={(e) => handlePublicNavClick(e, link)}
-                    className="relative py-1 group transition-colors hover:text-textPrimary cursor-pointer"
-                  >
-                    <span>{link.label}</span>
-                    <span
-                      className={`absolute bottom-0 left-0 h-[2px] bg-accent transition-all duration-300 rounded-full ${
+          {/* Desktop Navigation */}
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-0.5 xl:gap-1 text-[13px] xl:text-sm font-medium">
+            {currentUser
+              ? authenticatedNavLinks.map((link) => {
+                  const isActive =
+                    location.pathname === link.href ||
+                    (link.href !== '/dashboard' && location.pathname.startsWith(link.href));
+                  return (
+                    <Link
+                      key={link.label}
+                      to={link.href}
+                      className={`px-2 xl:px-3 py-2 rounded-[2px] transition-colors whitespace-nowrap ${
                         isActive
-                          ? 'w-full opacity-100'
-                          : 'w-0 opacity-0 group-hover:w-full group-hover:opacity-60'
+                          ? 'text-accent bg-accent-light font-semibold'
+                          : 'text-textSecondary hover:text-textPrimary hover:bg-secondary'
                       }`}
-                    />
-                  </Link>
-                );
-              })
-            )}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })
+              : publicNavLinks.map((link) => {
+                  const isActive =
+                    (link.hash && activeTab === link.hash) ||
+                    (!link.hash && location.pathname === link.href);
+                  return (
+                    <Link
+                      key={link.label}
+                      to={link.href}
+                      onClick={(e) => handlePublicNavClick(e, link)}
+                      className={`px-2 xl:px-3 py-2 rounded-[2px] transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'text-accent bg-accent-light font-semibold'
+                          : 'text-textSecondary hover:text-textPrimary hover:bg-secondary'
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
           </nav>
 
-          {/* Action Controls & Utilities */}
-          <div className="hidden md:flex items-center gap-3">
-            {/* Dark Mode Animated Toggle */}
+          {/* Desktop Actions */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={toggleTheme}
-              data-cursor="Theme"
-              aria-label={isDark ? 'Switch to daylight mode' : 'Switch to evening mode'}
-              className="p-2 rounded-full bg-surface border border-borderMuted text-textSecondary hover:text-textPrimary hover:border-accent/40 transition-all cursor-pointer"
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="w-10 h-10 flex items-center justify-center text-sm font-medium text-textPrimary hover:text-accent hover:bg-surface transition-colors cursor-pointer"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400 rotate-0 transition-transform duration-300 hover:rotate-45" />
-              ) : (
-                <Moon className="w-4 h-4 text-accent transition-transform duration-300 hover:-rotate-12" />
-              )}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
+            <div className="h-5 w-px bg-borderMuted mx-1" aria-hidden="true" />
+
             {currentUser ? (
-              // Logged-in controls: Profile Pill + Contextual Action + Sign Out
-              <div className="flex items-center gap-3">
-                {/* Student Profile Pill */}
+              <div className="flex items-center gap-2">
                 <Link
                   to="/profile"
-                  data-cursor="Profile"
-                  title="View Student Profile"
-                  className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all hover:shadow-xs cursor-pointer ${
-                    location.pathname === '/profile'
-                      ? 'bg-accent/10 border-accent text-accent'
-                      : 'bg-surface border-borderMuted text-textPrimary hover:border-accent/40 hover:bg-surfaceLight'
+                  title="Profile and settings"
+                  className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-[2px] border-[1.5px] text-sm font-medium transition-colors ${
+                    location.pathname === '/profile' || location.pathname === '/settings'
+                      ? 'bg-accent-light border-accent text-accent'
+                      : 'bg-surface border-borderStrong text-textPrimary hover:bg-secondary'
                   }`}
                 >
-                  <div className="w-6 h-6 rounded-full bg-accent/15 border border-accent/30 text-accent flex items-center justify-center font-mono font-bold text-[11px]">
+                  <span className="w-6 h-6 rounded-[2px] bg-[#2448D8] text-white flex items-center justify-center text-xs font-mono font-semibold">
                     {getInitials(currentUser.name)}
-                  </div>
-                  <span className="text-xs font-semibold tracking-wide text-textPrimary">
-                    {firstName}
                   </span>
+                  <span>{firstName}</span>
                 </Link>
 
-                {/* Primary Contextual Action Button */}
                 {location.pathname !== '/assessment' ? (
                   <Link
                     to="/assessment"
-                    data-cursor="Assessment"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white rounded-full text-xs font-medium tracking-wide transition-all duration-200 shadow-xs hover:shadow-sm active:scale-[0.98] cursor-pointer group"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2448D8] hover:bg-[#1C39B0] text-white border-[1.5px] border-borderStrong rounded-[2px] text-sm font-semibold shadow-panel-sm transition-all active:translate-x-[1px] active:translate-y-[1px]"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300 transition-transform duration-200 group-hover:scale-110" />
-                    <span>Take Assessment</span>
+                    <span>Take assessment</span>
                   </Link>
                 ) : (
                   <Link
                     to="/dashboard"
-                    data-cursor="Dashboard"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-surface hover:bg-secondary text-textPrimary border border-borderMuted rounded-full text-xs font-medium tracking-wide transition-all duration-200 shadow-xs hover:shadow-sm active:scale-[0.98] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-surface hover:bg-secondary text-textPrimary border-[1.5px] border-borderStrong rounded-[2px] text-sm font-semibold transition-colors"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-accent" />
                     <span>Dashboard</span>
                   </Link>
                 )}
 
-                {/* Sign Out Action Button */}
                 <button
+                  type="button"
                   onClick={() => setLogoutModalOpen(true)}
-                  title="Sign out of session"
-                  data-cursor="Sign Out"
-                  className="p-2 text-textSecondary hover:text-red-500 hover:bg-red-500/10 transition-all rounded-full border border-transparent hover:border-red-500/20 active:scale-95 cursor-pointer"
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-danger hover:bg-danger-light rounded-[2px] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              // Public controls: Sign In + Start Free Assessment
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Link
                   to="/auth"
-                  className="text-sm font-medium text-textSecondary hover:text-textPrimary transition-colors px-3 py-2 cursor-pointer"
+                  className="px-3 py-2 text-sm font-medium text-textPrimary hover:text-accent transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/assessment"
-                  data-cursor="Begin"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white rounded-full text-xs font-medium tracking-wide transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer group"
+                  className="group inline-flex items-center gap-1.5 px-3 xl:px-4 py-2 bg-[#2448D8] hover:bg-[#1C39B0] text-white border-[1.5px] border-borderStrong rounded-[2px] text-[13px] xl:text-sm font-semibold shadow-panel-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 whitespace-nowrap"
                 >
-                  <span>Start Free Assessment</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  <span>Start Assessment</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             )}
           </div>
 
-          {/* Mobile Menu & Utility Buttons */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Mobile/Tablet Controls (44px+ touch targets) */}
+          <div className="flex items-center gap-2 lg:hidden">
             <button
+              type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="p-2 rounded-full bg-surface border border-borderMuted text-textPrimary cursor-pointer"
+              className="w-11 h-11 rounded-[2px] flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-secondary cursor-pointer"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-accent" />
-              )}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
-              className="p-2.5 rounded-full bg-surface border border-borderMuted text-textPrimary active:scale-90 transition-transform cursor-pointer"
+              className="w-11 h-11 rounded-[2px] flex items-center justify-center border-[1.5px] border-borderStrong bg-surface text-textPrimary shadow-panel-sm cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -405,167 +283,129 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Full-Screen Mobile Navigation Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
           id="mobile-navigation-drawer"
-          ref={mobileMenuRef}
-          className="fixed inset-0 z-30 pt-24 px-6 bg-background/98 backdrop-blur-2xl md:hidden flex flex-col justify-between pb-10 animate-fade-in text-textPrimary overflow-y-auto"
+          className="fixed inset-x-0 top-16 bottom-0 z-30 bg-background border-t-[1.5px] border-borderStrong lg:hidden flex flex-col justify-between p-5 pb-safe overflow-y-auto animate-panel-up"
         >
           {currentUser ? (
-            // Authenticated Student Mobile Drawer
-            <div className="space-y-6 pt-2">
-              {/* Student Identity Card */}
-              <div className="mobile-nav-item p-4 rounded-2xl bg-surface border border-borderMuted flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center font-mono font-bold text-base">
+            <div className="space-y-6">
+              <div className="p-4 rounded-xl bg-surface border border-borderMuted flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-secondary text-textPrimary flex items-center justify-center font-semibold text-sm">
                   {getInitials(currentUser.name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-serif text-lg font-semibold text-textPrimary truncate">
+                  <div className="text-[15px] font-semibold text-textPrimary truncate">
                     {currentUser.name}
                   </div>
-                  <div className="text-xs font-mono text-textSecondary truncate">
-                    {currentUser.email || 'Authenticated Student'}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span className="text-[10px] uppercase font-mono tracking-wider text-emerald-600 dark:text-emerald-400 font-medium">
-                      Active Student Session
-                    </span>
+                  <div className="text-[13px] text-textSecondary truncate">
+                    {currentUser.email || 'Signed in'}
                   </div>
                 </div>
               </div>
 
-              <div className="text-[10px] uppercase font-mono tracking-widest text-textSecondary">
-                Portal Menu
-              </div>
-
-              {/* Authenticated Links with Icons */}
-              <div className="space-y-2">
+              <div className="space-y-1">
                 {authenticatedNavLinks.map((link) => {
                   const IconComp = link.icon;
                   const isActive =
                     location.pathname === link.href ||
                     (link.href !== '/dashboard' && location.pathname.startsWith(link.href));
                   return (
-                    <div key={link.label} className="mobile-nav-item">
-                      <Link
-                        to={link.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${
-                          isActive
-                            ? 'bg-accent/10 text-accent font-semibold'
-                            : 'text-textPrimary hover:bg-surface'
-                        }`}
-                      >
-                        <IconComp className="w-5 h-5 text-accent" />
-                        <span className="text-lg">{link.label}</span>
-                      </Link>
-                    </div>
+                    <Link
+                      key={link.label}
+                      to={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-3.5 rounded-lg text-[16px] font-medium transition-colors min-h-[48px] ${
+                        isActive
+                          ? 'bg-accent-light text-accent font-semibold'
+                          : 'text-textPrimary hover:bg-secondary'
+                      }`}
+                    >
+                      <IconComp className="w-4 h-4" />
+                      <span>{link.label}</span>
+                    </Link>
                   );
                 })}
-
-                <div className="mobile-nav-item">
-                  <Link
-                    to="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${
-                      location.pathname === '/profile'
-                        ? 'bg-accent/10 text-accent font-semibold'
-                        : 'text-textPrimary hover:bg-surface'
-                    }`}
-                  >
-                    <User className="w-5 h-5 text-accent" />
-                    <span className="text-lg">Profile & Settings</span>
-                  </Link>
-                </div>
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3.5 rounded-lg text-[16px] font-medium transition-colors min-h-[48px] ${
+                    location.pathname === '/profile'
+                      ? 'bg-accent-light text-accent font-semibold'
+                      : 'text-textPrimary hover:bg-secondary'
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                  <span>Profile & Settings</span>
+                </Link>
               </div>
             </div>
           ) : (
-            // Public Visitor Mobile Drawer
-            <div className="space-y-6 pt-4">
-              <div className="text-[10px] uppercase font-mono tracking-widest text-textSecondary mb-2">
-                Navigation
-              </div>
+            <div className="space-y-1">
               {publicNavLinks.map((link) => (
-                <div key={link.label} className="mobile-nav-item">
-                  <Link
-                    to={link.href}
-                    onClick={(e) => handlePublicNavClick(e, link)}
-                    className="font-serif text-3xl text-textPrimary hover:text-accent transition-colors block py-1 cursor-pointer"
-                  >
-                    {link.label}
-                  </Link>
-                </div>
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  onClick={(e) => handlePublicNavClick(e, link)}
+                  className="flex items-center px-4 py-3.5 rounded-lg text-[17px] font-medium text-textPrimary hover:bg-secondary transition-colors min-h-[48px]"
+                >
+                  {link.label}
+                </Link>
               ))}
             </div>
           )}
 
-          {/* Drawer Bottom Actions */}
-          <div className="mobile-nav-item pt-6 border-t border-borderMuted space-y-3 mt-6">
+          <div className="pt-5 border-t border-borderMuted space-y-2.5 mt-6">
             {currentUser ? (
-              <div className="space-y-3">
-                {location.pathname !== '/assessment' ? (
-                  <Link
-                    to="/assessment"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 bg-charcoal dark:bg-accent text-white rounded-full text-xs uppercase tracking-wider font-semibold shadow-sm cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4 text-amber-300" />
-                    <span>Take Assessment</span>
-                  </Link>
-                ) : (
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 bg-accent text-white rounded-full text-xs uppercase tracking-wider font-semibold shadow-sm cursor-pointer"
-                  >
-                    <LayoutDashboard className="w-4 h-4" />
-                    <span>Back to Dashboard</span>
-                  </Link>
-                )}
-
+              <>
+                <Link
+                  to={location.pathname !== '/assessment' ? '/assessment' : '/dashboard'}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-accent hover:bg-accent-hover text-white rounded-lg text-[15px] font-semibold min-h-[48px]"
+                >
+                  <span>{location.pathname !== '/assessment' ? 'Take assessment' : 'Back to dashboard'}</span>
+                </Link>
                 <button
+                  type="button"
                   onClick={() => setLogoutModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 py-3 text-xs uppercase font-mono text-red-500 hover:text-red-600 bg-red-500/10 rounded-full cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 text-[15px] font-medium text-danger bg-danger-light rounded-lg cursor-pointer min-h-[48px]"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Sign Out of Session</span>
+                  <span>Sign out</span>
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="space-y-3">
+              <>
                 <Link
                   to="/auth"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full block text-center py-3 text-sm font-medium text-textSecondary hover:text-textPrimary border border-borderMuted rounded-full cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-center py-3.5 text-[15px] font-medium text-textPrimary bg-surface border border-borderMuted rounded-lg min-h-[48px]"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/assessment"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-charcoal dark:bg-accent text-white rounded-full text-xs uppercase tracking-wider font-semibold shadow-sm cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-accent hover:bg-accent-hover text-white rounded-lg text-[15px] font-semibold min-h-[48px]"
                 >
                   <span>Start Free Assessment</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-              </div>
+              </>
             )}
           </div>
         </div>
       )}
 
-      {/* Sign Out Confirmation Modal */}
       <ConfirmationModal
         isOpen={logoutModalOpen}
-        title="Sign Out of Session"
-        message="Are you sure you want to end this counseling session? Your saved assessments and reports will remain accessible upon your next sign in."
-        confirmLabel="Sign Out"
+        title="Sign out"
+        message="Are you sure you want to sign out? Your saved reports will remain available when you sign back in."
+        confirmLabel="Sign out"
         onConfirm={confirmLogout}
         onCancel={() => setLogoutModalOpen(false)}
       />
     </>
   );
 }
-

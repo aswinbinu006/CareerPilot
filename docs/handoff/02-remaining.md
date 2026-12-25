@@ -4,13 +4,13 @@
 
 - Configure the Cloudflare Pages project, a Docker host with protected storage and a verified email sender. Validate real delivery, backups and rollback. No external deployment has been made.
 - Complete guardian verification, retention, contact, accessibility, security and privacy review before collecting real student data. Contact remains a local draft tool. Notifications show saved reports and links, not scheduled email.
-- Extend the five reviewed topics to versioned, programme-specific documents. Independently review claims and rankings. The current keyword system needs broader coverage, multilingual and negation testing, and evaluation with unseen examples.
+- Maintain the 27 reviewed references and track changes in programme documents. Independently review claims and rankings. The current keyword system needs broader coverage, multilingual and negation testing, and evaluation with unseen examples.
 - Larger roadmap items include durable account IDs for all legacy data, managed storage evaluation, versioned profile history, searchable admissions documents, selective research with recovery and budgets, monitored opportunity updates and comparative evaluation on an independent dataset. The current MCP tool is in-process and read-only.
 - Investigate the 14 test dependency warnings. Verify CI on Linux. Test physical phones, slow connections and simultaneous sessions.
 
 ### Critical dependencies
 
-- Legacy reports use email when no profile ID exists. Mentor messages are email-scoped. Prevent accidental reassignment when email addresses are changed or reused. Never resolve ambiguous ownership by student name.
+- Unattributed legacy messages and reports are isolated. Plan a reviewed retention and erasure process for them. Never resolve ambiguous ownership by student name.
 - Transactional cleanup and a trigger cover linked traces. Verify existing installations and deployment rollback separately.
 - Session tokens remain accessible to JavaScript in sessionStorage. Offline logout clears this tab but server revocation requires network delivery. Review cross-tab behaviour, XSS controls and secure cookie feasibility for the final hosting arrangement.
 - Legacy bcrypt passwords beyond 72 UTF-8 bytes require recovery. Rate limits currently reset on restart. Public student access should remain gated pending privacy, recovery, deployment and data integrity checks.

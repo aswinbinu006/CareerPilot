@@ -3,13 +3,12 @@ import re
 import sqlite3
 from contextlib import closing
 from uuid import UUID, uuid5, NAMESPACE_URL
-from functools import lru_cache
 
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from guidance import AnnualCost, Requirement, compare
-from pathways import generate
+from guidance import AnnualCost, Requirement, compare, PATHS
+from pathways import generate, reviewed_source, refresh
 
 
 class Scenario(BaseModel, extra="forbid"):
@@ -48,9 +47,15 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
     class Intake(profile_type):
         request_id: UUID
         consent: bool = Field(strict=True)
+        adult_account: bool = Field(strict=True)
+
+    @app.get("/v2/directions")
+    def directions():
+        # Send everyone the same catalogue. No query, identity or selection is required.
+        return [{"name": p.name, "exercise": p.exercise, "subject": p.subject.split("|"),
+                 "reference": reviewed_source(p.name)} for p in PATHS]
 
     @app.get("/v2/demo")
-    @lru_cache(maxsize=1)
     def demo():
         profile = dict(name="Sample student", stream="PCM", marks="86%", favorite_subjects="Computer Science",
                        interests="building apps and robotics", career_goals="Develop software",
@@ -72,9 +77,9 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
 
     @app.post("/v2/assessments")
     def assessment(data: Intake, request: Request, user=Depends(current_user)):
-        if not data.consent:
+        if not data.consent or not data.adult_account:
             raise HTTPException(400, "Confirm saving your assessment before continuing.")
-        profile = data.model_dump(exclude={"request_id", "consent"})
+        profile = data.model_dump(exclude={"request_id", "consent", "adult_account"})
         validate(profile)
         if profile.get("user_email") and profile["user_email"].strip().lower() != user["email"]:
             raise HTTPException(403, "Account mismatch.")
@@ -90,7 +95,7 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
             return {"session_id": sid}
         rate_limit(request, limiter, "Please wait before starting another assessment.")
         state = generate(profile)
-        state.update(session_id=sid, consent_version=1)
+        state.update(session_id=sid, consent_version=2)
         with authenticated_work(user["user_id"]):
             db.save_session(sid, state)
         return {"session_id": sid}
@@ -100,6 +105,16 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
         return compare({"budget": f"INR {data.budget} per year",
                         "marks": str(data.marks) if data.marks is not None else ""},
                        data.annual_inr, data.requirements)
+
+    @app.delete("/v2/reports/{sid}")
+    def remove_report(sid: UUID, user=Depends(current_user)):
+        with closing(sqlite3.connect(database())) as conn, conn:
+            removed = conn.execute("DELETE FROM career_sessions WHERE session_id=:sid AND "
+                                   + db._REPORT_OWNER,
+                                   {"uid": user["user_id"], "email": user["email"], "sid": str(sid)})
+            if removed.rowcount != 1:
+                raise HTTPException(404, "Report unavailable.")
+        return {"status": "deleted"}
 
     @app.post("/v2/progress/{sid}")
     def progress(sid: str, data: Progress, user=Depends(current_user)):
@@ -118,12 +133,16 @@ def install(app, db, database, current_user, validate, rate_limit, limiter, auth
 
 
 def mentor_response(session, message):
-    recommendation = session["state"]["recommendation"]
+    recommendation = refresh(session["state"]["recommendation"])
     choices = recommendation["choices"]
     text = message.lower()
     if not choices:
         return recommendation["question"]
-    choice = next((c for c in choices if c["name"].lower() in text), choices[0])
+    choice = next((c for c in choices if c["name"].lower() in text), None)
+    if not choice and len(choices) > 1 and choices[0]["points"] == choices[1]["points"]:
+        tied = [c["name"] for c in choices if c["points"] == choices[0]["points"]]
+        return "These fields scored equally. Which should we discuss? " + ", ".join(tied)
+    choice = choice or choices[0]
     source = recommendation["sources"].get(choice["source"])
     if re.search(r"\b(fees?|budget|cost|scholarships?|tuition)\b", text):
         return (f"Your budget is {recommendation['budget']}. I have no confirmed fees for this course. "

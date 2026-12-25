@@ -27,15 +27,17 @@ def test_development_examples(case):
 
 def test_report_workflow(client, registered_student, student):
     headers = {"Authorization": "Bearer " + registered_student["token"]}
-    data = dict(cases[0]["profile"], request_id=str(uuid4()), consent=True)
+    data = dict(cases[0]["profile"], request_id=str(uuid4()), consent=True, adult_account=True)
     endpoint = "/v2/assessments"
+    assert client.post(endpoint, headers=headers, json=dict(data, adult_account=False)).status_code == 400
+    assert client.post(endpoint, headers=headers, json=dict(data, consent="true")).status_code == 422
     assert client.post(endpoint, json=data).status_code == 401
     assert client.post(endpoint, headers=headers, json=dict(data, consent=False)).status_code == 400
     sid = client.post(endpoint, headers=headers, json=data).json()["session_id"]
     assert client.post(endpoint, headers=headers, json=data).json()["session_id"] == sid
     report = client.get("/report/" + sid, headers=headers).json()
     rec = report["recommendation"]
-    assert rec["version"] == 2 and rec["sources"]["engineering"]["url"].startswith("https://www.nta.ac.in/")
+    assert rec["version"] == 2 and rec["sources"]["Software development"]["url"].startswith("https://www.ignou.ac.in/")
     progress = "/v2/progress/" + sid
     assert client.post(progress, headers=headers, json={"completed": [0]}).status_code == 200
     assert client.get("/report/" + sid, headers=headers).json()["completed"] == [0]
@@ -49,6 +51,12 @@ def test_report_workflow(client, registered_student, student):
     assert len(client.get("/mentor/history", headers=headers).json()["history"]) == 2
     new = dict(data, request_id=str(uuid4()), stream="Commerce without Maths")
     assert client.post(endpoint, headers=headers, json=new).status_code == 200
+    delete = "/v2/reports/" + sid
+    assert client.delete(delete, headers={"Authorization": "Bearer " + other["token"]}).status_code == 404
+    assert client.delete(delete, headers=headers).status_code == 200
+    assert client.get("/report/" + sid, headers=headers).status_code == 404
+    assert not client.get("/mentor/history", headers=headers).json()["history"]
+    assert client.post(progress, headers=headers, json={"completed": []}).status_code == 404
 
 
 def test_backup_restore_does_not_overwrite(tmp_path):

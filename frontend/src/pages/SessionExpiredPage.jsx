@@ -1,27 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
 import Button from '../components/common/Button';
-import MagneticButton from '../components/common/MagneticButton';
-import { Clock, LogIn, ArrowRight } from 'lucide-react';
-import gsap from 'gsap';
+import { Clock, LogIn } from 'lucide-react';
 
 export default function SessionExpiredPage() {
   const [secondsLeft, setSecondsLeft] = useState(8);
   const navigate = useNavigate();
-  const cardRef = useRef(null);
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReducedMotion && cardRef.current) {
-      gsap.fromTo(
-        cardRef.current,
-        { opacity: 0, scale: 0.95 },
-        { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' }
-      );
-    }
-
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -32,55 +20,36 @@ export default function SessionExpiredPage() {
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(interval);
   }, [navigate]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
       <Navbar />
-
-      <main className="flex-1 flex items-center justify-center px-6 py-16">
-        <div
-          ref={cardRef}
-          className="max-w-md w-full bg-surface p-8 sm:p-10 rounded-3xl border border-borderMuted shadow-md text-center"
-        >
-          <div className="w-16 h-16 rounded-full bg-stone-200 text-textSecondary flex items-center justify-center mx-auto mb-6 shadow-xs">
-            <Clock className="w-8 h-8 stroke-[1.75]" />
-          </div>
-
-          <span className="text-xs font-mono uppercase tracking-widest text-textSecondary block mb-2">
-            SECURITY INTERVAL TERMINATED
+      <main className="flex-1 flex items-center justify-center px-5 py-16">
+        <div className="max-w-md w-full bg-surface p-7 sm:p-8 rounded-xl border border-borderMuted shadow-card text-center space-y-5">
+          <span className="w-11 h-11 rounded-lg bg-secondary text-textSecondary flex items-center justify-center mx-auto">
+            <Clock className="w-5 h-5 stroke-[1.75]" />
           </span>
-
-          <h1 className="font-serif text-3xl text-textPrimary mb-3">
-            Your Session Has Expired
-          </h1>
-
-          <p className="text-xs sm:text-sm text-textSecondary leading-relaxed mb-6">
-            To safeguard student evaluation telemetry and stored academic credentials, inactive sessions are automatically decommissioned.
-          </p>
-
-          <div className="p-4 rounded-xl bg-background border border-borderMuted text-xs font-mono text-textSecondary mb-8 flex items-center justify-between">
-            <span>Auto-redirecting to Sign In:</span>
-            <span className="font-semibold text-accent">{secondsLeft} seconds</span>
+          <div className="space-y-1.5">
+            <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-textPrimary">
+              Your session expired
+            </h1>
+            <p className="text-[14px] text-textSecondary leading-relaxed">
+              Sign in again to continue viewing your saved reports.
+            </p>
           </div>
-
-          <MagneticButton className="w-full">
-            <Link to="/auth">
-              <Button
-                variant="primary"
-                size="md"
-                icon={LogIn}
-                className="w-full justify-center"
-              >
-                Sign In Again
-              </Button>
-            </Link>
-          </MagneticButton>
+          <div className="p-3.5 rounded-lg bg-surfaceLight border border-borderMuted text-[13px] flex justify-between tabular-nums">
+            <span className="text-textSecondary">Redirecting to sign in</span>
+            <span className="font-semibold text-accent">{secondsLeft}s</span>
+          </div>
+          <Link to="/auth" className="block">
+            <Button variant="primary" size="md" icon={LogIn} className="w-full">
+              Sign in again
+            </Button>
+          </Link>
         </div>
       </main>
-
       <Footer />
     </div>
   );

@@ -1,42 +1,46 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import DemoPage from './pages/DemoPage';
 import { useLenis } from './hooks/useLenis';
 import { useUTM } from './hooks/useUTM';
 import { useSessionGuard } from './hooks/useSessionGuard';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import { SkeletonPage } from './components/common/Skeleton';
 
-// Core Application Pages
+// Eager landing page for instant LCP
 import LandingPage from './pages/LandingPage';
-import AuthPage from './pages/AuthPage';
-import DashboardPage from './pages/DashboardPage';
-import AssessmentPage from './pages/AssessmentPage';
-import ProcessingPage from './pages/ProcessingPage';
-import ReportPage from './pages/ReportPage';
-
-// Production Legal, Support & Operational Pages
-import NotFoundPage from './pages/NotFoundPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsConditionsPage from './pages/TermsConditionsPage';
-import CookiePreferencesPage from './pages/CookiePreferencesPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import VerifyEmailPage from './pages/VerifyEmailPage';
-import AccessDeniedPage from './pages/AccessDeniedPage';
-import MaintenancePage from './pages/MaintenancePage';
-import SupportPage from './pages/SupportPage';
-import SessionExpiredPage from './pages/SessionExpiredPage';
-import AccountLockedPage from './pages/AccountLockedPage';
-import OfflinePage from './pages/OfflinePage';
-import NotificationsPage from './pages/NotificationsPage';
-import ProfileSettingsPage from './pages/ProfileSettingsPage';
-import ContactPage from './pages/ContactPage';
 import ProtectedRoute from './components/common/ProtectedRoute';
+
+// Lazy-loaded application routes for code splitting & progressive rendering
+const DemoPage = lazy(() => import('./pages/DemoPage'));
+const PrivateExplorer = lazy(() => import('./pages/PrivateExplorer'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AssessmentPage = lazy(() => import('./pages/AssessmentPage'));
+const ProcessingPage = lazy(() => import('./pages/ProcessingPage'));
+const ReportPage = lazy(() => import('./pages/ReportPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsConditionsPage = lazy(() => import('./pages/TermsConditionsPage'));
+const CookiePreferencesPage = lazy(() => import('./pages/CookiePreferencesPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
+const AccessDeniedPage = lazy(() => import('./pages/AccessDeniedPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
+const SessionExpiredPage = lazy(() => import('./pages/SessionExpiredPage'));
+const AccountLockedPage = lazy(() => import('./pages/AccountLockedPage'));
+const OfflinePage = lazy(() => import('./pages/OfflinePage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const ProfileSettingsPage = lazy(() => import('./pages/ProfileSettingsPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
 
 // UX & Motion Infrastructure Components
 import ScrollProgressBar from './components/common/ScrollProgressBar';
 import CustomCursor from './components/common/CustomCursor';
 import FloatingContactButton from './components/common/FloatingContactButton';
+import GuidedTour from './components/guide/GuidedTour';
+import WelcomePrompt from './components/guide/WelcomePrompt';
 import AnimatedBackground from './components/common/AnimatedBackground';
 import PageTransition from './components/common/PageTransition';
 import BackToTopButton from './components/common/BackToTopButton';
@@ -54,17 +58,27 @@ function AppContent() {
   const version = useSessionGuard();
 
   const location = useLocation();
+  const [guideOpen, setGuideOpen] = React.useState(false);
+  const [tourOpen, setTourOpen] = React.useState(false);
+
+  const handleCompleteTour = () => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem('careerpilot_onboarding_state', 'completed');
+    } catch {}
+  };
+
+  const handleCloseTour = () => {
+    setTourOpen(false);
+    try {
+      if (!localStorage.getItem('careerpilot_onboarding_state')) {
+        localStorage.setItem('careerpilot_onboarding_state', 'dismissed');
+      }
+    } catch {}
+  };
 
   return (
     <>
-      {/* 12. Skip to Content Accessibility Anchor */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2 bg-charcoal dark:bg-accent text-white rounded-full font-mono text-xs shadow-lg transition-transform focus:translate-y-0"
-      >
-        Skip to main content
-      </a>
-
       {/* Backend & Network Connectivity Status */}
       <BackendStatusBar />
       <NetworkStatusBar />
@@ -81,10 +95,12 @@ function AppContent() {
       {/* Page Transition Container */}
       <div id="main-content" className="min-h-screen flex flex-col">
         <PageTransition key={`${version}:${location.pathname}`}>
-          <Routes location={location}>
+          <Suspense fallback={<SkeletonPage />}>
+            <Routes location={location}>
             {/* Main Discovery & Advisory Flow */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/demo" element={<DemoPage />} />
+            <Route path="/explore" element={<PrivateExplorer />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />
@@ -122,14 +138,35 @@ function AppContent() {
             {/* Wildcard Fallback -> Custom 404 */}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </Suspense>
         </PageTransition>
       </div>
 
       {/* 4. Scroll Back-to-Top Button */}
       <BackToTopButton />
 
-      {/* 20. Multi-Channel Floating Contact Concierge */}
-      <FloatingContactButton key={version + location.pathname} />
+      {/* Non-intrusive First-Time Welcome Prompt */}
+      <WelcomePrompt
+        assistantOpen={guideOpen}
+        tourOpen={tourOpen}
+        onStartTour={() => setTourOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
+      />
+
+      {/* Interactive Spotlight Guided Tour */}
+      <GuidedTour
+        isOpen={tourOpen}
+        onClose={handleCloseTour}
+        onComplete={handleCompleteTour}
+      />
+
+      {/* Persistent CareerPilot Guide & Report Guide */}
+      <FloatingContactButton
+        key={version + location.pathname}
+        isOpenExternal={guideOpen}
+        setIsOpenExternal={setGuideOpen}
+        onStartTour={() => setTourOpen(true)}
+      />
 
       {/* Minimal Luxury Privacy & Data Notice */}
       <PrivacyNotice />

@@ -2,203 +2,411 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Geist';
+  src: url('./assets/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
-    --bg-color: #F8F7F4;
-    --bg-rgb: 248 247 244;
-    --secondary-color: #F3F1EC;
-    --secondary-rgb: 243 241 236;
-    --surface-color: #ECE8DF;
-    --surface-rgb: 236 232 223;
-    --surface-light-color: #F5F3ED;
-    --surface-light-rgb: 245 243 237;
-    --border-muted: #E2DDD3;
-    --border-muted-rgb: 226 221 211;
-    --text-primary: #1C1C1C;
-    --text-primary-rgb: 28 28 28;
-    --text-secondary: #59636A;
-    --text-secondary-rgb: 89 99 106;
-    --text-muted: #888E94;
-    --accent-color: #4A5C46;
-    --accent-rgb: 74 92 70;
-    --accent-hover: #3D4D39;
-    --accent-light: #EAEFE9;
-    --accent-dark: #2E3A2B;
-    --charcoal-color: #1C1C1C;
-    --charcoal-rgb: 28 28 28;
+    /* Cobalt Manga Editorial V1.0 — Light (Editorial Paper) */
+    --bg-color: #F5F3ED;
+    --bg-rgb: 245 243 237;
+    --secondary-color: #ECE9E0;
+    --secondary-rgb: 236 233 224;
+    --surface-color: #FFFFFF;
+    --surface-rgb: 255 255 255;
+    --surface-light-color: #FAF9F5;
+    --surface-light-rgb: 250 249 245;
+    --border-muted: #D8D5CE;
+    --border-muted-rgb: 216 213 206;
+    --border-strong: #171717;
+    --border-strong-rgb: 23 23 23;
+    --text-primary: #171717;
+    --text-primary-rgb: 23 23 23;
+    --text-secondary: #444444;
+    --text-secondary-rgb: 68 68 68;
+    --text-muted: #555555;
+
+    /* Cobalt Blue primary accent */
+    --accent-color: #2448D8;
+    --accent-rgb: 36 72 216;
+    --accent-hover: #1C39B0;
+    --accent-secondary: #2448D8;
+    --accent-gold: #F4C430;
+    --accent-light: #E9EDFC;
+    --accent-dark: #142466;
+    --accent-text: #1E3BB8;
+
+    --dark-section: #171717;
+    --charcoal-color: #171717;
+    --charcoal-rgb: 23 23 23;
+    --ink-shadow: #171717;
+
+    --danger: #B9363E;
+    --danger-light: #FCEEEF;
+    --danger-border: #E5B4B8;
+    --warning: #8C6400;
+    --warning-light: #FDF4D1;
+    --warning-border: #E2C567;
+
+    --skeleton-base: #E6E3DA;
+    --skeleton-highlight: #F2F0E8;
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html.dark {
-    --bg-color: #131412;
-    --bg-rgb: 19 20 18;
-    --secondary-color: #1A1C18;
-    --secondary-rgb: 26 28 24;
-    --surface-color: #21241F;
-    --surface-rgb: 33 36 31;
-    --surface-light-color: #292D26;
-    --surface-light-rgb: 41 45 38;
-    --border-muted: #333830;
-    --border-muted-rgb: 51 56 48;
-    --text-primary: #EDEAE1;
-    --text-primary-rgb: 237 234 225;
-    --text-secondary: #A3ACA0;
-    --text-secondary-rgb: 163 172 160;
-    --text-muted: #80897C;
-    --accent-color: #6F8B69;
-    --accent-rgb: 111 139 105;
-    --accent-hover: #81A17A;
-    --accent-light: #1E271C;
-    --accent-dark: #151D13;
-    --charcoal-color: #262C23;
-    --charcoal-rgb: 38 44 35;
+    /* Cobalt Manga Editorial V1.0 — Dark (Ink Black) */
+    color-scheme: dark;
+    --bg-color: #10131C;
+    --bg-rgb: 16 19 28;
+    --secondary-color: #1C2232;
+    --secondary-rgb: 28 34 50;
+    --surface-color: #181D2B;
+    --surface-rgb: 24 29 43;
+    --surface-light-color: #222A3D;
+    --surface-light-rgb: 34 42 61;
+    --border-muted: #404B63;
+    --border-muted-rgb: 64 75 99;
+    --border-strong: #EAE6DC;
+    --border-strong-rgb: 234 230 220;
+    --text-primary: #F5F3ED;
+    --text-primary-rgb: 245 243 237;
+    --text-secondary: #C8C5BC;
+    --text-secondary-rgb: 200 197 188;
+    --text-muted: #A3A096;
+
+    --accent-color: #3455D5;
+    --accent-rgb: 52 85 213;
+    --accent-hover: #405FE0;
+    --accent-secondary: #7590F6;
+    --accent-gold: #F4C430;
+    --accent-light: #1C2545;
+    --accent-dark: #0D142E;
+    --accent-text: #A9BCFF;
+
+    --dark-section: #0B0B0B;
+    --charcoal-color: #0B0B0B;
+    --charcoal-rgb: 11 11 11;
+    --ink-shadow: #000000;
+
+    --danger: #F07A82;
+    --danger-light: #2E1517;
+    --danger-border: #662A30;
+    --warning: #F4C430;
+    --warning-light: #2C240E;
+    --warning-border: #665217;
+
+    --skeleton-base: #232323;
+    --skeleton-highlight: #2E2E2E;
   }
 
   html {
-    scroll-behavior: auto; /* Handled smoothly by Lenis */
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     color: var(--text-primary);
     background-color: var(--bg-color);
-    transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    scroll-padding-top: 76px;
+    -webkit-text-size-adjust: 100%;
   }
 
-  /* Editorial subtle paper texture */
   body {
     background-color: var(--bg-color);
-    background-image: radial-gradient(rgba(28, 28, 28, 0.04) 1px, transparent 1px);
-    background-size: 24px 24px;
     min-height: 100vh;
     color: var(--text-primary);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
-    transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-x: clip;
   }
 
-  html.dark body {
-    background-image: radial-gradient(rgba(237, 234, 225, 0.035) 1px, transparent 1px);
+  h1, h2, h3, h4 {
+    font-family: 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, 'Times New Roman', serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
-  /* Explicit brand styling and button contrast fallbacks */
+  p {
+    text-wrap: pretty;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  button, a, input, select, textarea {
+    font-family: inherit;
+  }
+
+  :where(button, a, input, select, textarea) {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent-color);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  /* Range slider — Cobalt Ink */
+  input[type="range"].emerald-slider,
+  input[type="range"].cobalt-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 0px;
+    background: var(--border-muted);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+  }
+  input[type="range"].emerald-slider::-webkit-slider-thumb,
+  input[type="range"].cobalt-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--accent-color);
+    border: 2px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+    transition: transform 0.12s ease;
+  }
+  input[type="range"].emerald-slider::-webkit-slider-thumb:hover,
+  input[type="range"].cobalt-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
+  input[type="range"].emerald-slider::-moz-range-thumb,
+  input[type="range"].cobalt-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--accent-color);
+    border: 2px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+  }
+}
+
+@layer components {
+  /* Full-width Swiss editorial shell */
+  .shell-fluid {
+    width: 100%;
+    max-width: 1840px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(1rem, 2.5vw, 3.5rem);
+    padding-right: clamp(1rem, 2.5vw, 3.5rem);
+  }
+
+  /* Manga panel border + hard ink offset shadow */
+  .manga-panel {
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-color);
+    box-shadow: 4px 4px 0 var(--ink-shadow);
+  }
+  .manga-panel-flat {
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-color);
+  }
+  .manga-panel-sm {
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-color);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+  }
+
+  /* Tactile hover shift matching ink offset */
+  .card-lift {
+    transition: transform 0.18s var(--ease-out-quint), box-shadow 0.18s var(--ease-out-quint);
+  }
+  .card-lift:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink-shadow);
+  }
+
+  /* Subtle manga halftone texture */
+  .halftone-bg {
+    background-image: radial-gradient(rgba(23, 23, 23, 0.09) 1px, transparent 1px);
+    background-size: 9px 9px;
+  }
+  html.dark .halftone-bg {
+    background-image: radial-gradient(rgba(245, 243, 237, 0.09) 1px, transparent 1px);
+  }
+
+  .grid-texture-dark {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .grid-texture-light {
+    background-image:
+      linear-gradient(to right, rgba(23, 23, 23, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 23, 23, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* Barlow Condensed chapter eyebrow — Title Case for fast reading */
+  .chapter-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+
+  /* Clean manga speech bubble */
+  .speech-bubble {
+    position: relative;
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-color);
+    box-shadow: 3px 3px 0 var(--ink-shadow);
+  }
+}
+
+@layer utilities {
   .bg-charcoal {
-    background-color: #1C1C1C;
-    color: #FFFFFF;
+    background-color: #171717;
+    color: #F5F3ED;
   }
   html.dark .bg-charcoal {
-    background-color: #262C23;
-    color: #FFFFFF;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  }
-  .bg-accent {
-    background-color: #4A5C46;
+    background-color: #2448D8;
     color: #FFFFFF;
   }
-  html.dark .bg-accent {
-    background-color: #6F8B69;
-    color: #FFFFFF;
-  }
-
-  h1, h2, h3, .font-editorial {
-    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.02em;
-  }
-
-  /* Accessibility focus ring */
-  :focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 2px;
+  .text-accent {
+    color: var(--accent-text);
   }
 }
 
-/* Custom minimal scrollbar */
+/* Native-feeling scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--secondary-color);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D5CFC3;
-  border-radius: 9999px;
-}
-html.dark ::-webkit-scrollbar-thumb {
-  background: #3B4037;
+  background: var(--border-muted);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-color);
+  background: var(--text-muted);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
-/* SplitType typography support */
-.split-line {
-  overflow: hidden;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-.word, .char {
-  display: inline-block;
-  will-change: transform, opacity;
-}
-
-/* Print optimizations for Publication-Grade A4 Dossier */
-@media print {
-  @page {
-    margin: 1.5cm;
-    size: A4 portrait;
-  }
-  
-  html, body {
-    background: #FFFFFF !important;
-    background-image: none !important;
-    color: #000000 !important;
-    font-size: 11pt;
-    line-height: 1.4;
-  }
-
-  .no-print, 
-  header, 
-  footer, 
-  [role="banner"], 
-  [aria-hidden="true"], 
-  button, 
-  .fixed {
-    display: none !important;
-  }
-
-  article {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .page-break {
-    page-break-before: always;
-  }
-
-  a[href^="http"]:after {
-    content: " (" attr(href) ")";
-    font-size: 8pt;
-    color: #666666;
-  }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-/* Subtle editorial animations */
+/* Skeleton shimmer — Paper Grey editorial */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Micro-interactions */
 @keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeIn 0.18s var(--ease-out-quint) backwards;
+}
+
+@keyframes panelUp {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-.animate-fade-in {
-  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-panel-up {
+  animation: panelUp 0.22s var(--ease-out-quint) both;
 }
 
-/* Reduced motion overrides */
+@keyframes barFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.animate-bar-fill {
+  transform-origin: left center;
+  animation: barFill 0.55s var(--ease-out-quint) both;
+}
+
+@keyframes inkLineDraw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.animate-ink-draw {
+  transform-origin: left center;
+  animation: inkLineDraw 0.6s var(--ease-out-quint) both;
+}
+
+:is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .skeleton-shimmer {
+    animation: none;
+    background: var(--skeleton-base);
+  }
+  .card-lift:hover {
+    transform: none;
+    box-shadow: 4px 4px 0 var(--ink-shadow);
+  }
+}
+
+/* Print stylesheet */
+@media print {
+  @page { margin: 14mm; }
+  html, body {
+    background: #FFFFFF !important;
+    color: #171717 !important;
+  }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .shadow-subtle, .shadow-card, .shadow-elevated, .shadow-popover, .manga-panel {
+    box-shadow: none !important;
   }
 }

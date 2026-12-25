@@ -14,17 +14,17 @@ export default function SectionHeader({
   };
 
   return (
-    <div className={`flex flex-col max-w-3xl mb-12 ${alignment[align]} ${className}`}>
+    <div className={`flex flex-col max-w-2xl mb-10 ${alignment[align]} ${className}`}>
       {tag && (
-        <span className="text-xs font-mono tracking-wider font-semibold text-accent mb-3 block">
+        <span className="text-[13px] font-semibold text-accent mb-2.5 block tracking-[-0.01em]">
           {tag}
         </span>
       )}
-      <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight text-textPrimary leading-[1.1] mb-4">
+      <h2 className="text-3xl sm:text-[36px] font-semibold tracking-[-0.03em] text-textPrimary leading-[1.15] mb-3.5">
         {title}
       </h2>
       {description && (
-        <p className="text-textSecondary text-base sm:text-lg leading-relaxed font-normal max-w-2xl">
+        <p className="text-textSecondary text-[15px] sm:text-base leading-[1.6] font-normal max-w-[60ch]">
           {description}
         </p>
       )}

@@ -1,105 +1,92 @@
 import React from 'react';
 import Button from '../common/Button';
-import { ArrowRight, IndianRupee, Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
 export default function Step6Budget({ data, onChange, onNext }) {
   const tiers = [
     {
       id: 'Under INR 1 Lakh per year',
       title: 'Under ₹1 Lakh / year',
-      subtitle: 'Below ₹100,000',
+      subtitle: 'Below ₹1,00,000',
       desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'INR 1 to 3 Lakhs per year',
       title: '₹1 – 3 Lakhs / year',
-      subtitle: '₹100,000 to ₹300,000',
+      subtitle: '₹1,00,000 to ₹3,00,000',
       desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'INR 3 to 6 Lakhs per year',
       title: '₹3 – 6 Lakhs / year',
-      subtitle: '₹300,000 to ₹600,000',
+      subtitle: '₹3,00,000 to ₹6,00,000',
       desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
     {
       id: 'Above INR 6 Lakhs per year',
       title: 'Above ₹6 Lakhs / year',
-      subtitle: 'Above ₹600,000',
+      subtitle: 'Above ₹6,00,000',
       desc: 'Tuition only. Compare living costs and confirmed aid in your report.',
     },
   ];
 
   const selected = data.budget || '';
 
-  const handleSelect = (id) => {
-    onChange('budget', id);
-  };
-
   return (
-    <div className="w-full max-w-2xl mx-auto py-8">
-      <div className="mb-8 text-center">
-        <span className="text-[11px] font-mono tracking-widest uppercase text-accent mb-2 block">
-          FINANCIAL PRUDENCE
-        </span>
-        <h2 className="font-serif text-3xl sm:text-4xl text-textPrimary mb-3">
-          What is your anticipated annual tuition budget?
+    <div className="w-full space-y-7">
+      <div className="space-y-2">
+        <p className="text-[13px] font-semibold text-accent">Step 6</p>
+        <h2 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] text-textPrimary leading-tight">
+          What is your annual tuition budget?
         </h2>
-        <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-          Use this range as a starting point. Your report includes a calculator for comparing exact annual costs.
+        <p className="text-[15px] text-textSecondary leading-relaxed">
+          Use this range as a reference note. Your report includes an exact calculator for annual costs.
         </p>
       </div>
 
-      <div className="space-y-3 mb-8">
+      <div className="space-y-2.5">
         {tiers.map((item) => {
           const isCurrent = selected === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => handleSelect(item.id)}
-              className={`w-full p-5 rounded-2xl text-left border-2 transition-all duration-200 flex items-center justify-between group ${
+              onClick={() => onChange('budget', item.id)}
+              aria-pressed={isCurrent}
+              className={`w-full p-4 rounded-xl text-left border transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer active:scale-[0.99] ${
                 isCurrent
-                  ? 'bg-accent/15 border-accent shadow-[0_0_8px_rgba(74,92,70,0.3)] ring-4 ring-accent/15'
-                  : 'bg-background hover:bg-surface border-borderMuted hover:border-accent/40'
+                  ? 'bg-accent-light border-accent'
+                  : 'bg-surface hover:bg-surfaceLight border-borderMuted hover:border-borderStrong'
               }`}
             >
-              <div className="pr-4">
-                <div className="flex items-center gap-2.5 mb-1">
-                  <IndianRupee className="w-4 h-4 text-accent" />
-                  <span className="font-serif text-xl text-textPrimary group-hover:text-accent transition-colors">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-2.5 mb-0.5">
+                  <span className="text-[16px] font-semibold text-textPrimary tabular-nums">
                     {item.title}
                   </span>
+                  <span className="text-[12px] text-textMuted tabular-nums">
+                    {item.subtitle}
+                  </span>
                 </div>
-                <p className="text-xs font-mono text-textSecondary mb-1">
-                  {item.subtitle}
-                </p>
-                <p className="text-xs text-textSecondary leading-relaxed">
-                  {item.desc}
-                </p>
+                <p className="text-[13px] text-textSecondary">{item.desc}</p>
               </div>
 
-              <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
+              <span
+                className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                   isCurrent
                     ? 'bg-accent border-accent text-white'
-                    : 'border-borderMuted text-transparent'
+                    : 'border-borderStrong text-transparent'
                 }`}
               >
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-              </div>
+                <Check className="w-3 h-3 stroke-[2.5]" />
+              </span>
             </button>
           );
         })}
       </div>
 
-      <div className="flex justify-end">
-        <Button
-          onClick={onNext}
-          disabled={!selected}
-          size="lg"
-          icon={ArrowRight}
-        >
+      <div className="pt-4 border-t border-borderMuted flex justify-end">
+        <Button onClick={onNext} disabled={!selected} size="md" icon={ArrowRight} iconPosition="right">
           Continue
         </Button>
       </div>

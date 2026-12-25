@@ -4,7 +4,7 @@ WORKDIR /app
 COPY requirements.txt requirements-lock.txt ./
 RUN pip install --disable-pip-version-check --no-cache-dir -c requirements-lock.txt -r requirements.txt && pip check
 RUN useradd --uid 10001 --create-home careerpilot && mkdir /data && chown careerpilot:careerpilot /data
-COPY *.py ./
+COPY *.py references.json ./
 USER careerpilot
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.getenv('PORT','8000')+'/health',timeout=3)"

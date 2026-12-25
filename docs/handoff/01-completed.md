@@ -42,4 +42,4 @@ React/Vite/Tailwind → FastAPI → SQLite. The assessment runs a synchronous La
 
 ## V2 release branch
 
-The active application uses versioned assessment, scenario, progress and in-app preference endpoints. It includes a transparent 27-direction ranking, a bounded LangGraph workflow, official MCP tool discovery and five reviewed references, optional mentor memory, JSON export, account links and a synthetic demo. Browser journeys and Linux container checks are documented in [release validation](../engineering/v2-validation.md). Earlier entries record the historical work at each stage.
+The active application uses versioned assessment, scenario, progress and in-app preference endpoints. It includes a transparent 27-direction ranking, a bounded LangGraph workflow, official MCP tool discovery and 27 reviewed references, private exploration, account-scoped history, individual report deletion, optional mentor memory, JSON export, account links and a synthetic demo. Browser journeys and Linux container checks are documented in [release validation](../engineering/v2-validation.md). Earlier entries record the historical work at each stage.

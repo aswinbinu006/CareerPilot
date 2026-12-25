@@ -1,193 +1,178 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, ShieldCheck, Award } from 'lucide-react';
-import gsap from 'gsap';
-import { getLenis } from '../../hooks/useLenis';
-import MagneticButton from '../common/MagneticButton';
-import ParallaxImage from '../common/ParallaxImage';
+import { ArrowRight, ExternalLink } from 'lucide-react';
+import heroArtwork from '../../assets/manga/hero-student.webp';
+import ProgressiveImage from '../common/ProgressiveImage';
+
+/**
+ * Verified illustrative workflow fixtures reflecting backend/guidance.py rules.
+ * No fabricated compatibility percentages or unverified live AI claims.
+ */
+const TASK_DEMOS = [
+  {
+    id: 'pcm',
+    label: 'Math',
+    quote: '“I enjoy mathematics, coding and solving problems.”',
+    career: 'Software development',
+    stream: 'PCM',
+    color: '#2448D8',
+    textColor: '#FFFFFF',
+    reasoning: 'Matches goal “solving problems” and interests “mathematics” & “coding”. Marks and budget stay separate.',
+    pathway: 'BCA / B.Tech CS · IGNOU BCA syllabus (BCS-053)',
+  },
+  {
+    id: 'pcb',
+    label: 'Biology',
+    quote: '“I want to study biology and help patients directly.”',
+    career: 'Clinical medicine',
+    stream: 'PCB',
+    color: '#397D54',
+    textColor: '#FFFFFF',
+    reasoning: 'Matches interest “help patients” and subject “biology”. Conflict check excludes fields you mark to avoid.',
+    pathway: 'MBBS / B.Sc. Nursing · NTA NEET UG bulletin',
+  },
+  {
+    id: 'commerce',
+    label: 'Business',
+    quote: '“I like accounting, auditing and business strategy.”',
+    career: 'Accounting & auditing',
+    stream: 'Commerce',
+    color: '#F4C430',
+    textColor: '#171717',
+    reasoning: 'Matches career goal “auditing” and interest “business strategy”. Subject alone never forces a match.',
+    pathway: 'B.Com / CA Foundation · ICAI syllabus',
+  },
+];
 
 export default function Hero() {
-  const containerRef = useRef(null);
-  const headlineRef = useRef(null);
-  const subtextRef = useRef(null);
-  const ctaContainerRef = useRef(null);
-  const pillRef = useRef(null);
-  const indicatorsRef = useRef(null);
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !headlineRef.current) return;
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-      // 1. Editorial Pill gentle pop
-      if (pillRef.current) {
-        tl.fromTo(
-          pillRef.current,
-          { opacity: 0, y: -12, scale: 0.95 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.6 }
-        );
-      }
-
-      // 2. Headline entrance
-      if (headlineRef.current) {
-        tl.fromTo(
-          headlineRef.current,
-          { opacity: 0, y: 32 },
-          { opacity: 1, y: 0, duration: 0.85 },
-          '-=0.3'
-        );
-      }
-
-      // 3. Subheadline reveal
-      if (subtextRef.current) {
-        tl.fromTo(
-          subtextRef.current,
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.75 },
-          '-=0.5'
-        );
-      }
-
-      // 4. CTAs entrance
-      if (ctaContainerRef.current) {
-        tl.fromTo(
-          ctaContainerRef.current,
-          { opacity: 0, y: 16 },
-          { opacity: 1, y: 0, duration: 0.6 },
-          '-=0.4'
-        );
-      }
-
-      // 5. Indicators entrance
-      if (indicatorsRef.current) {
-        tl.fromTo(
-          indicatorsRef.current.children,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.5, stagger: 0.1 },
-          '-=0.3'
-        );
-      }
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
+  const [selectedId, setSelectedId] = useState('pcm');
+  const demo = TASK_DEMOS.find((d) => d.id === selectedId) || TASK_DEMOS[0];
 
   return (
-    <section ref={containerRef} className="relative w-full pt-8 pb-16 md:pt-14 md:pb-24 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Editorial Pill */}
-        <div
-          ref={pillRef}
-          className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface border border-borderMuted text-xs font-mono text-textSecondary mb-12 mt-2 shadow-xs"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-          <span>Class 12 Academic & Career Advisory</span>
-        </div>
-
-        {/* Hero Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
-          {/* Left Column: Typography & CTAs */}
-          <div className="lg:col-span-7 flex flex-col justify-between">
-            <h1
-              ref={headlineRef}
-              className="font-serif text-5xl sm:text-6xl lg:text-7xl text-textPrimary leading-[1.06] tracking-tight mb-8"
-            >
-              Your future is too <br />
-              <span className="italic font-normal">valuable</span> to leave to <br />
-              guesswork.
-            </h1>
-
-            <div className="max-w-xl">
+    <section
+      data-tour="hero-intro"
+      className="relative w-full bg-[#171717] text-[#F5F3ED] border-b-[2px] border-[#171717] dark:border-[#303030] overflow-x-clip"
+    >
+      <div className="shell-fluid pt-8 pb-14 sm:pt-10 sm:pb-12 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left: Oversized Editorial Serif Headline + Single Dominant CTA */}
+          <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
+            <div className="space-y-1.5">
+              <h1
+                className="font-serif font-semibold text-[#F5F3ED] leading-[0.98] tracking-[-0.03em]"
+                style={{ fontSize: 'clamp(2.75rem, 5.7vw, 5.5rem)' }}
+              >
+                Your future isn’t written yet.
+              </h1>
               <p
-                ref={subtextRef}
-                className="text-lg sm:text-xl text-textSecondary font-normal leading-relaxed mb-10"
+                className="font-serif italic font-medium text-[#F4C430] leading-[1.06]"
+                style={{ fontSize: 'clamp(1.9rem, 3.4vw, 3rem)' }}
               >
-                Compare career paths after Class 12. See which answers shaped each suggestion, try a small project and check a course against your budget.
+                Find your path.
               </p>
+            </div>
 
-              {/* Action Buttons */}
-              <div
-                ref={ctaContainerRef}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-10"
+            <p className="text-base sm:text-lg text-[#D8D5CE] leading-[1.6] max-w-[46ch]">
+              Discover suitable careers after Class 12. Understand why they match your strengths and explore the education needed to pursue them.
+            </p>
+
+            {/* Single Dominant Primary CTA + Restrained Text Link */}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-2">
+              <Link
+                data-tour="start-assessment"
+                to="/assessment"
+                className="group inline-flex items-center justify-center gap-2.5 px-7 py-4 bg-[#F4C430] hover:bg-[#e5b522] text-[#171717] border-[1.5px] border-[#F5F3ED] rounded-[2px] text-base font-bold transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 min-h-[52px]"
               >
-                <Link
-                  to="/assessment"
-                  data-cursor="Begin"
-                  className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white rounded-full text-sm font-medium tracking-wide transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.98] group"
-                >
-                  <span>Start Free Assessment</span>
-                  <ArrowRight className="w-4 h-4 stroke-[1.75] transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
+                <span>Start Assessment</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5] transition-transform duration-150 group-hover:translate-x-1" />
+              </Link>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById('how-it-works') || document.getElementById('methodology');
-                    if (el) {
-                      const lenis = getLenis();
-                      if (lenis) {
-                        lenis.scrollTo(el, { offset: -80, duration: 1.2 });
-                      } else {
-                        const y = el.getBoundingClientRect().top + window.scrollY - 80;
-                        window.scrollTo({ top: y, behavior: 'smooth' });
-                      }
-                    }
-                  }}
-                  data-cursor="Scroll"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 bg-surface hover:bg-surfaceLight text-textPrimary border border-borderMuted hover:border-accent/40 rounded-full text-sm font-medium transition-all duration-200 hover:shadow-xs active:scale-[0.98] cursor-pointer"
-                >
-                  <span>See How It Works</span>
-                </button>
-                <Link className="text-accent underline text-sm" to="/demo">View sample report</Link>
-              </div>
-
-              {/* Quality Indicators - Defined Informational Summary Section */}
-              <div
-                ref={indicatorsRef}
-                className="p-5 sm:p-6 rounded-2xl bg-surface border border-borderMuted shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-textSecondary font-mono"
+              <Link
+                data-tour="explore-careers"
+                to="/explore"
+                className="group inline-flex items-center gap-1.5 text-base font-medium text-[#F5F3ED] hover:text-[#F4C430] border-b border-white/40 hover:border-[#F4C430] pb-1 transition-colors min-h-[44px]"
               >
-                <div className="hover:translate-y-[-2px] transition-transform duration-200">
-                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">4 Streams</span>
-                  <span>PCM, PCB, Commerce, Arts</span>
-                </div>
-                <div className="hover:translate-y-[-2px] transition-transform duration-200">
-                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">3 inputs</span>
-                  <span>Transparent scoring</span>
-                </div>
-                <div className="hover:translate-y-[-2px] transition-transform duration-200">
-                  <span className="block text-textPrimary font-semibold font-sans text-sm mb-0.5">Cost planning</span>
-                  <span>Annual cost calculator</span>
-                </div>
-              </div>
+                <span>Explore Careers</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
             </div>
           </div>
 
-          {/* Right Column: Parallax Academic Image with Caption */}
-          <div className="lg:col-span-5 relative">
-            <div className="relative rounded-2xl overflow-hidden shadow-lg border border-borderMuted bg-surface">
-              <ParallaxImage
-                src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1200&auto=format&fit=crop"
-                alt="Students collaborating and studying with textbooks in a modern library"
-                className="w-full h-[460px]"
-                speed={7}
-                overlay={
-                  <>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 dark:from-black/85 via-black/20 to-transparent pointer-events-none" />
-                    {/* Editorial Caption Card */}
-                    <div className="absolute bottom-5 left-5 right-5 z-10 p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-[#1A1C18]/95 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-2xl transition-transform duration-300 hover:translate-y-[-2px]">
-                      <div className="flex items-center justify-between font-mono text-xs mb-2.5">
-                        <span className="text-stone-700 dark:text-stone-300 font-semibold tracking-wide">Counseling Dossier</span>
-                        <span className="text-accent dark:text-emerald-400 font-semibold tracking-wide">Research links</span>
-                      </div>
-                      <p className="text-stone-900 dark:text-white font-semibold text-sm leading-relaxed">
-                        Explore your options with practical activities and official reference links.
-                      </p>
-                    </div>
-                  </>
-                }
+          {/* Right: Cohesive Editorial Spread (Illustration + Overlapping Inset) */}
+          <div className="lg:col-span-6 flex flex-col min-w-0">
+            <div className="border-[1.5px] border-[#F5F3ED] bg-[#F5F3ED] overflow-hidden">
+              <ProgressiveImage
+                src={heroArtwork}
+                alt="Editorial manga ink illustration of an Indian Class 12 student at a drafting desk beside a brass compass looking toward branching career pathways"
+                width={1200}
+                height={675}
+                aspect="aspect-[16/10] sm:aspect-[16/9]"
+                imgClassName="object-[25%_20%]"
+                priority
               />
+            </div>
+
+            {/* Editorial Recommendation Inset overlapping cleanly into print plate */}
+            <div className="mt-3 lg:-mt-12 lg:mx-4 relative z-10 border-[1.5px] border-[#171717] bg-[#F5F3ED] text-[#171717] p-4 sm:p-5 space-y-3 shadow-panel">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#D8D5CE] flex-wrap">
+                <span className="font-mono text-xs font-semibold text-[#555555]">
+                  Live workflow · Illustrative
+                </span>
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Try a sample student response">
+                  {TASK_DEMOS.map((item) => {
+                    const active = item.id === selectedId;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedId(item.id)}
+                        className={`px-2.5 py-1 text-xs font-mono font-semibold border cursor-pointer transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#2448D8] text-white border-[#171717]'
+                            : 'bg-white text-[#171717] border-[#D8D5CE] hover:border-[#171717]'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div key={demo.id} className="space-y-2 animate-fade-in">
+                <p className="font-serif italic text-base text-[#171717] leading-snug">
+                  {demo.quote}
+                </p>
+
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#D8D5CE]">
+                  <span className="font-serif font-semibold text-[22px] text-[#171717] leading-tight">
+                    {demo.career}
+                  </span>
+                  <span
+                    className="px-2 py-0.5 text-xs font-mono font-bold border border-[#171717] shrink-0"
+                    style={{ backgroundColor: demo.color, color: demo.textColor }}
+                  >
+                    {demo.stream}
+                  </span>
+                </div>
+
+                <p className="text-sm text-[#444444] leading-relaxed">
+                  {demo.reasoning}
+                </p>
+
+                <div className="pt-2 border-t border-[#D8D5CE] flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[#171717] font-medium truncate">{demo.pathway}</span>
+                  <Link
+                    to="/demo"
+                    className="inline-flex items-center gap-1 text-[#2448D8] font-semibold hover:underline shrink-0"
+                  >
+                    <span>Report</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>

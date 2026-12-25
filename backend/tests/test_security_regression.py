@@ -66,6 +66,20 @@ def test_private_export(client, accounts):
     assert empty["profile"]["academic"] is None
 
 
+def test_unattributed_data_stays_isolated_after_deletion(client, accounts, student):
+    import main
+    from contextlib import closing
+    owner, _ = accounts
+    main.global_db.save_session("unattributed", {"profile": {**PROFILE, "user_email": student["email"]}})
+    main.global_db.save_mentor_message("unattributed", student["email"], "user", "historical message")
+    assert "historical message" not in client.get("/mentor/history", headers=owner).text
+    data = dict(password=student["password"], confirmation="DELETE")
+    assert client.post("/auth/delete", headers=owner, json=data).status_code == 200
+    with closing(main.global_db._get_connection()) as conn:
+        for table in ("career_sessions", "mentor_messages"):
+            assert conn.execute(f"SELECT 1 FROM {table} WHERE session_id='unattributed'").fetchone()
+
+
 def test_delete_account(client, accounts, student, registered_student):
     import main
     from contextlib import closing
@@ -80,7 +94,8 @@ def test_delete_account(client, accounts, student, registered_student):
     assert client.post(path, headers=owner, json=dict(data, confirmation="")).status_code == 422
     assert client.post(path, headers=owner, json=dict(data, password="wrong")).status_code == 403
     assert client.post(path, headers=owner, json=dict(data, user_id=2)).status_code == 422
-    main.global_db.save_mentor_message("", "other@example.invalid", "user", "keep")
+    with main.authenticated_work(client.get("/auth/validate", headers=other).json()["user"]["id"]):
+        main.global_db.save_mentor_message("", "other@example.invalid", "user", "keep")
     client.post("/auth/profile", headers=owner, json=dict(board="state", stream="arts", marks=90))
     with closing(main.global_db._get_connection()) as conn:
         conn.execute("INSERT INTO interaction_traces(session_id) VALUES (?)", (SESSION,))
@@ -135,7 +150,8 @@ def accounts(client, registered_student, student):
         "recommendation": {"recommended_degree": PRIVATE},
         "report": PRIVATE,
     })
-    main.global_db.save_mentor_message(SESSION, owner, "user", PRIVATE)
+    with main.authenticated_work(registered_student["user"]["id"]):
+        main.global_db.save_mentor_message(SESSION, owner, "user", PRIVATE)
     return auth(registered_student), auth(other.json())
 
 
@@ -179,7 +195,7 @@ def test_report_scope(client, accounts):
     reports = client.get("/report", headers=owner).json()["recent_sessions"]
     assert [row["session_id"] for row in reports] == [SESSION]
     main.global_db.save_session("legacy", {"profile": {**PROFILE, "user_email": "student@example.invalid"}})
-    assert client.get("/report/legacy", headers=owner).status_code == 200
+    assert client.get("/report/legacy", headers=owner).status_code == 404
     assert client.get("/report/legacy", headers=other).status_code == 404
 
 
@@ -219,7 +235,8 @@ def test_history_separates_same_owner_sessions(client, accounts):
     import main
 
     owner, _ = accounts
-    main.global_db.save_mentor_message("second", "student@example.invalid", "user", "different-topic")
+    with main.authenticated_work(client.get("/auth/validate", headers=owner).json()["user"]["id"]):
+        main.global_db.save_mentor_message("second", "student@example.invalid", "user", "different-topic")
     result = client.get("/mentor/history", headers=owner, params={"session_id": SESSION})
     assert [row["content"] for row in result.json()["history"]] == [PRIVATE]
 

@@ -286,6 +286,22 @@ class CareerDatabase:
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+            # Never infer historical message ownership from a reusable address.
+            cursor.execute("""CREATE TABLE IF NOT EXISTS mentor_owners (
+                message_id INTEGER PRIMARY KEY REFERENCES mentor_messages(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL
+            )""")
+            cursor.execute("CREATE INDEX IF NOT EXISTS mentor_owner_lookup ON mentor_owners(user_id)")
+            cursor.execute("""CREATE TRIGGER IF NOT EXISTS cleanup_mentor_owner
+                AFTER DELETE ON mentor_messages BEGIN
+                DELETE FROM mentor_owners WHERE message_id=OLD.id;
+                END""")
+            cursor.execute("""CREATE TRIGGER IF NOT EXISTS cleanup_report_conversations
+                AFTER DELETE ON career_sessions WHEN json_valid(OLD.state_json) BEGIN
+                DELETE FROM mentor_messages WHERE session_id=OLD.session_id
+                AND id IN (SELECT message_id FROM mentor_owners
+                            WHERE user_id=json_extract(OLD.state_json, '$.profile.user_id'));
+                END""")
             cursor.execute("""
                 CREATE TRIGGER IF NOT EXISTS cleanup_session_traces
                 AFTER DELETE ON career_sessions BEGIN
@@ -296,6 +312,13 @@ class CareerDatabase:
 
     def _prune_sessions(self, cursor: sqlite3.Cursor, user_email: str, current_session_id: str) -> None:
         """Deletes old sessions beyond the per-user and global caps."""
+        if _request_owner.get() is not None:
+            # An account must never evict another student's records or unowned legacy data.
+            cursor.execute("DELETE FROM career_sessions WHERE session_id IN ("
+                           "SELECT session_id FROM career_sessions WHERE " + self._REPORT_OWNER +
+                           " ORDER BY updated_at DESC, rowid DESC LIMIT -1 OFFSET :cap)",
+                           {"email": user_email, "uid": _request_owner.get(), "cap": self.MAX_SESSIONS_PER_USER})
+            return
         # Per-user cap: keep only the MAX_SESSIONS_PER_USER most recent sessions for this user.
         if user_email:
             cursor.execute("""
@@ -383,12 +406,12 @@ class CareerDatabase:
             self._prune_sessions(cursor, user_email, session_id)
             conn.commit()
 
-    # Legacy assessments may predate profile.user_id. Always require the
-    # stored owner email and reject conflicting IDs or unreadable state.
+    # Historical email-only reports stay inaccessible until independently verified.
     _REPORT_OWNER = """
         LOWER(user_email) = LOWER(:email) AND TRIM(:email) <> ''
         AND CASE WHEN json_valid(state_json) THEN
-            COALESCE(json_extract(state_json, '$.profile.user_id'), :uid) = :uid
+            COALESCE(json_type(state_json, '$.profile.user_id') = 'integer'
+                AND json_extract(state_json, '$.profile.user_id') = :uid, 0)
         ELSE 0 END
     """
 
@@ -461,6 +484,20 @@ class CareerDatabase:
                 """, (limit,))
             return [dict(row) for row in cursor.fetchall()]
 
+    def save_exchange(self, sid, email, question, answer):
+        """Store an opted-in exchange atomically, only while the report is still owned."""
+        uid = _request_owner.get()
+        with closing(self._get_connection()) as conn, conn:
+            cursor = conn.cursor()
+            _check_pending_write(cursor, email)
+            if uid is None or not cursor.execute("SELECT 1 FROM career_sessions WHERE session_id=:sid AND "
+                    + self._REPORT_OWNER, {"uid": uid, "email": email, "sid": sid}).fetchone():
+                raise SessionOwnerConflict("Report no longer available")
+            for role, content in (("user", question), ("assistant", answer)):
+                cursor.execute("""INSERT INTO mentor_messages(session_id,user_email,role,content,agent_used)
+                               VALUES (?,?,?,?,'Report guide')""", (sid, email, role, content))
+                cursor.execute("INSERT INTO mentor_owners VALUES (?,?)", (cursor.lastrowid, uid))
+
     def save_mentor_message(
         self, session_id: Optional[str], user_email: Optional[str], role: str, content: str, agent_used: str = "Career Mentor", sources: Optional[List[Dict[str, Any]]] = None
     ) -> int:
@@ -472,8 +509,10 @@ class CareerDatabase:
                 INSERT INTO mentor_messages (session_id, user_email, role, content, agent_used, sources_json)
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (session_id or "", user_email or "", role, content, agent_used, json.dumps(sources or [])))
-            conn.commit()
-            return cursor.lastrowid
+            message_id = cursor.lastrowid
+            if _request_owner.get() is not None:
+                cursor.execute("INSERT INTO mentor_owners VALUES (?,?)", (message_id, _request_owner.get()))
+            return message_id
 
     def get_mentor_history(self, session_id: Optional[str] = None, user_email: Optional[str] = None, limit: int = 30) -> List[Dict[str, Any]]:
         """Retrieves past conversation memory for the Career Mentor.
@@ -484,7 +523,14 @@ class CareerDatabase:
         """
         with closing(self._get_connection()) as conn, conn:
             cursor = conn.cursor()
-            if user_email:
+            if _request_owner.get() is not None:
+                cursor.execute("""
+                    SELECT m.id, m.session_id, m.role, m.content, m.agent_used, m.sources_json, m.created_at
+                    FROM mentor_messages m JOIN mentor_owners o ON o.message_id=m.id
+                    WHERE o.user_id=? AND m.user_email=? AND (? IS NULL OR m.session_id=?)
+                    ORDER BY m.id DESC LIMIT ?
+                """, (_request_owner.get(), user_email, session_id, session_id, limit))
+            elif user_email:
                 cursor.execute("""
                     SELECT id, session_id, user_email, role, content, agent_used, sources_json, created_at
                     FROM mentor_messages
@@ -508,6 +554,8 @@ class CareerDatabase:
                 """, (limit,))
 
             rows = cursor.fetchall()
+            if _request_owner.get() is not None:
+                rows.reverse()
             history = []
             for r in rows:
                 item = dict(r)
@@ -530,7 +578,12 @@ class CareerDatabase:
         """
         with closing(self._get_connection()) as conn, conn:
             cursor = conn.cursor()
-            if user_email:
+            if _request_owner.get() is not None:
+                cursor.execute("""DELETE FROM mentor_messages WHERE user_email=?
+                    AND (? IS NULL OR session_id=?)
+                    AND id IN (SELECT message_id FROM mentor_owners WHERE user_id=?)""",
+                    (user_email, session_id, session_id, _request_owner.get()))
+            elif user_email:
                 if session_id:
                     cursor.execute("DELETE FROM mentor_messages WHERE session_id = ? AND user_email = ?", (session_id, user_email.strip().lower()))
                 else:

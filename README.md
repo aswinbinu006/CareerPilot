@@ -6,13 +6,13 @@ A Class 12 career exploration app for students in India. Compare fields using yo
 
 ## Try it
 
-Start the Docker API and Vite frontend using the setup guide. Open /demo for a fictional example without registering. For an end-to-end trial create a synthetic account and complete the eight-step assessment.
+Start the Docker API and Vite frontend using the setup guide. Open /explore for private, browser-only choices and cost calculations. Under-18 students should use this mode. Accounts require a self-declaration of adulthood. Open /demo for a fictional example without registering. For an end-to-end trial create a synthetic account and complete the eight-step assessment.
 
 ## How the report works
 
 - React sends an authenticated request with consent and a request ID. FastAPI checks identity, validates fields and persists the report in SQLite.
-- A LangGraph workflow compares goal, interest and subject keywords across 27 career directions. Each field scores once per direction with weights 4, 3 and 2. Ties use alphabetical order. A score measures phrase overlap. It cannot establish aptitude or predict admission.
-- The official Python MCP client discovers a read-only in-process reference tool and requests only public topic codes. The workflow uses bounded concurrent lookups and five reviewed official reference topics. No personal details go to the reference tool. Missing evidence is marked unavailable.
+- A LangGraph workflow compares goal, interest and subject keywords across 27 career directions. Each field scores once per direction with weights 4, 3 and 2. Equal scores appear alphabetically with no preferred winner. A subject alone cannot produce a match. A score measures phrase overlap. It cannot establish aptitude or predict admission.
+- The official Python MCP client discovers a read-only in-process reference tool and requests only public topic codes. The workflow uses bounded concurrent lookups and 27 reviewed references in [the catalogue](backend/references.json). No personal details go to the reference tool. Missing evidence is marked unavailable.
 - The report includes a project for each direction, optional progress tracking, a calculator using annual costs and confirmed aid, and a check against prerequisites the student enters. The report guide answers supported questions from saved results. Saving new messages is optional.
 - Account settings cover academic profile, notification preferences, password changes, JSON export and transactional deletion. Email verification and recovery require a configured SMTP sender.
 

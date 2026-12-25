@@ -412,6 +412,7 @@ def test_mentor_agent_with_assessment():
         "budget": "INR 3L/yr",
         "preferred_location": "Bengaluru",
         "user_email": "mentor@test.com",
+        "user_id": 1,
     }
     result = cal.run_career_guidance(student)
     session_id = result["session_id"]

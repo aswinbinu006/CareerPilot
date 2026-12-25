@@ -1,5 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/bodoni-moda/wght.css';
+import '@fontsource-variable/bodoni-moda/wght-italic.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import App from './App.jsx';
 import { api } from './services/api';
 import './index.css';
@@ -17,44 +24,50 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '24px',
-          background: '#F8F7F4',
-          color: '#1C1C1C',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          textAlign: 'center',
-        }}>
-          <div style={{
-            maxWidth: '520px',
-            background: '#ffffff',
-            padding: '36px',
-            borderRadius: '24px',
-            border: '1px solid #E2DDD3',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.06)',
-          }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              background: '#EAEFE9',
-              color: '#4A5C46',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px',
-              fontSize: '20px',
-            }}>
+        <div
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            background: '#F5F3ED',
+            color: '#171717',
+            fontFamily: 'Geist, system-ui, -apple-system, sans-serif',
+            textAlign: 'center',
+          }}
+        >
+          <div
+            style={{
+              maxWidth: '520px',
+              background: '#FFFFFF',
+              padding: '36px',
+              border: '2px solid #171717',
+              boxShadow: '5px 5px 0 #171717',
+            }}
+          >
+            <div
+              style={{
+                width: '44px',
+                height: '44px',
+                background: '#2448D8',
+                color: '#F4C430',
+                border: '1.5px solid #171717',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 16px',
+                fontSize: '20px',
+                fontWeight: 700,
+              }}
+            >
               ✦
             </div>
-            <h1 style={{ fontSize: '24px', marginBottom: '8px', color: '#1C1C1C', fontWeight: '600' }}>
-              CareerPilot Advisory System
+            <h1 style={{ fontSize: '26px', marginBottom: '8px', color: '#171717', fontWeight: 700 }}>
+              CareerPilot Editorial System
             </h1>
-            <p style={{ fontSize: '13px', color: '#59636A', lineHeight: '1.6', marginBottom: '20px' }}>
-              An unexpected display initialization occurred. Click below to resume your advisory session.
+            <p style={{ fontSize: '14px', color: '#555555', lineHeight: 1.6, marginBottom: '20px' }}>
+              An unexpected display error occurred. Click below to restart your session.
             </p>
             <button
               onClick={() => {
@@ -63,16 +76,16 @@ class ErrorBoundary extends React.Component {
               }}
               style={{
                 padding: '12px 28px',
-                background: '#1C1C1C',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '9999px',
-                fontSize: '13px',
-                fontWeight: '500',
+                background: '#2448D8',
+                color: '#FFFFFF',
+                border: '1.5px solid #171717',
+                boxShadow: '3px 3px 0 #171717',
+                fontSize: '14px',
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
-              Restart Guidance Session
+              Restart Session
             </button>
           </div>
         </div>

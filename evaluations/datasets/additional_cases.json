@@ -1,0 +1,14 @@
+[
+  ["I repair bicycles", "I want to run my own business", "Commerce", "Entrepreneurship"],
+  ["I hate coding but love biology", "I want to become a nurse", "Biology", "Nursing"],
+  ["I like writing", "I plan to report the news", "English", "Journalism"],
+  ["I want to avoid accounting", "I want a good salary", "Accountancy", null],
+  ["I like debating", "Become a lawyer", "History", "Law"],
+  ["I like teaching young kids", "Teach at primary school", "English", null],
+  ["मुझे कोडिंग पसंद नहीं है", "मुझे नहीं पता", "Hindi", null],
+  ["I prefer coding to sports", "I am still unsure", "French", "Software development"],
+  ["I love coding", "I do not want a software career", "Computer Science", null],
+  ["I like watercolour painting", "Paint portraits", "Fine Arts", null],
+  ["I enjoy studying animal habitats", "Protect biodiversity", "Biology", "Ecology"],
+  ["I like economics", "I want to study economics", "Economics", "Economics"]
+]

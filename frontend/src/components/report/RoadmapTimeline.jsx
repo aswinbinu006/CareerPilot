@@ -223,63 +223,50 @@ export default function RoadmapTimeline({ recommendation, markdownContent = '', 
   }, [activeYear]);
 
   return (
-    <div className="w-full mb-10">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-textSecondary mb-2">
-        <Milestone className="w-3.5 h-3.5 text-accent" />
-        <span>ACTIONABLE TRAJECTORY</span>
+    <section className="w-full p-6 rounded-xl bg-surface border border-borderMuted shadow-subtle space-y-5">
+      <div className="space-y-1">
+        <p className="text-[12px] font-semibold text-accent">Timeline</p>
+        <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-textPrimary">
+          Four-year milestones
+        </h3>
       </div>
-      <h3 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-6">
-        Four-Year Undergraduate Milestones
-      </h3>
 
-      {/* Year Tabs */}
-      <div className="flex items-center gap-2 mb-6 border-b border-borderMuted pb-3 overflow-x-auto">
+      <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-secondary border border-borderMuted overflow-x-auto max-w-full">
         {years.map((y) => (
           <button
             key={y.year}
+            type="button"
             onClick={() => setActiveYear(y.year)}
-            data-cursor="Select"
-            className={`px-4 py-2 rounded-full text-xs font-mono tracking-wide transition-all duration-200 cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
               activeYear === y.year
-                ? 'bg-charcoal dark:bg-accent text-white shadow-xs font-semibold scale-102'
-                : 'bg-surface hover:bg-surfaceLight text-textSecondary border border-borderMuted hover:border-accent/40'
+                ? 'bg-surface text-textPrimary shadow-subtle'
+                : 'text-textSecondary hover:text-textPrimary'
             }`}
           >
-            Year 0{y.year}
+            Year {y.year}
           </button>
         ))}
       </div>
 
-      {/* Active Year Content */}
-      <div
-        ref={contentRef}
-        className="p-8 rounded-2xl bg-surface border border-borderMuted shadow-xs"
-      >
-        <h4 className="font-serif text-xl sm:text-2xl text-textPrimary mb-4">
+      <div ref={contentRef} className="space-y-4">
+        <h4 className="text-[17px] font-semibold text-textPrimary">
           {years[activeYear - 1]?.title}
         </h4>
 
-        <div className="space-y-3 mb-6">
+        <ul className="space-y-2.5 text-[14px] text-textSecondary">
           {years[activeYear - 1]?.milestones.map((m, idx) => (
-            <div
-              key={idx}
-              className="milestone-item flex items-start gap-3 text-sm text-textSecondary"
-            >
-              <div className="w-1.5 h-1.5 rounded-full bg-accent mt-2 flex-shrink-0" />
-              <p className="leading-relaxed">{m}</p>
-            </div>
+            <li key={idx} className="flex items-start gap-2.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent mt-2 shrink-0" />
+              <span className="leading-relaxed">{m}</span>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div className="pt-4 border-t border-borderMuted/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
-          <span className="text-textSecondary uppercase tracking-wider">
-            Target Competencies:
-          </span>
-          <span className="text-accent font-medium">
-            {years[activeYear - 1]?.skills}
-          </span>
+        <div className="pt-4 border-t border-borderMuted text-[13px] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span className="text-textMuted font-medium">Focus areas</span>
+          <span className="text-textPrimary font-medium">{years[activeYear - 1]?.skills}</span>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -28,6 +28,8 @@ from contextlib import closing, contextmanager
 from config import load_settings
 import account_mail
 import student_api
+import pathways
+import json
 import re
 import jwt  # type: ignore
 from passlib.context import CryptContext  # type: ignore
@@ -128,6 +130,7 @@ def init_auth_db():
 init_auth_db()
 
 class AuthSignupInput(BaseModel):
+    adult_account: bool = Field(strict=True)
     email: str
     password: str
     name: str
@@ -392,6 +395,8 @@ def health_check():
 @app.post("/auth/signup")
 def signup(data: AuthSignupInput, request: Request):
     rate_limit(request, SIGNUP_LIMITER, "Too many registrations. Try again later.")
+    if not data.adult_account:
+        raise HTTPException(403, "Use private exploration without an account.")
     email = data.email
     if not 15 <= len(data.password) <= 128 or len(set(data.password.strip())) < 2:
         raise HTTPException(status_code=400, detail="Use a varied passphrase of 15 to 128 characters.")
@@ -499,19 +504,27 @@ def export_account(response: Response, current_user: dict = Depends(get_current_
         ).fetchone()
         preferences = student_api.alerts(conn, owner["uid"])
         reports = conn.execute("""
-            SELECT created_at, updated_at, stream, recommended_degree, report_markdown,
+            SELECT created_at, updated_at, stream, recommended_degree, report_markdown, state_json,
                    (SELECT mask FROM study_progress p WHERE p.session_id=career_sessions.session_id) AS progress_mask
             FROM career_sessions WHERE """ + global_db._REPORT_OWNER +
             " ORDER BY created_at, session_id", owner).fetchall()
         messages = conn.execute("""
-            SELECT created_at, role, content FROM mentor_messages
-            WHERE lower(user_email) = lower(:email) AND role IN ('user', 'assistant')
+            SELECT created_at, role, content FROM mentor_messages JOIN mentor_owners ON message_id=id
+            WHERE user_id=:uid AND lower(user_email) = lower(:email) AND role IN ('user', 'assistant')
             ORDER BY id
         """, owner).fetchall()
     response.headers["Content-Disposition"] = 'attachment; filename="careerpilot.json"'
     exported = []
     for row in reports:
         item = dict(row)
+        state = json.loads(item.pop("state_json"))
+        recommendation = state.get("recommendation") or {}
+        if recommendation.get("version") == 2:
+            profile_data = state.get("profile", {})
+            item["answers"] = {field: profile_data[field] for field in (
+                "name", "stream", "favorite_subjects", "interests", "career_goals", "marks",
+                "budget", "preferred_location") if field in profile_data}
+            item["report_markdown"] = pathways.explain(pathways.refresh(recommendation))["report"]
         mask = item.pop("progress_mask") or 0
         item["completed_activities"] = [i + 1 for i in range(3) if mask & (1 << i)]
         exported.append(item)
@@ -571,12 +584,10 @@ def delete_account(data: DeleteAccountInput, request: Request,
                    current_user: dict = Depends(get_current_user)):
     with reauthenticated_transaction(data, request, current_user) as (conn, uid, email):
         owner = {"uid": uid, "email": email}
-        if conn.execute("""
-            SELECT 1 FROM career_sessions WHERE lower(user_email)=lower(:email)
-            AND NOT (""" + global_db._REPORT_OWNER + ") LIMIT 1", owner).fetchone():
-            raise HTTPException(409, "Record ownership needs review.")
+        # A reused email cannot grant ownership of old rows or block account erasure.
         conn.execute("DELETE FROM career_sessions WHERE " + global_db._REPORT_OWNER, owner)
-        conn.execute("DELETE FROM mentor_messages WHERE lower(user_email)=lower(:email)", owner)
+        conn.execute("DELETE FROM mentor_messages WHERE id IN "
+                     "(SELECT message_id FROM mentor_owners WHERE user_id=:uid)", owner)
         for table in ("academic_profiles", "auth_sessions", "verified_accounts", "account_links", "student_alerts"):
             conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
         conn.execute("DELETE FROM users WHERE id=?", (uid,))
@@ -621,7 +632,7 @@ def create_career_assessment(
     isolation real instead of merely claimed.
     """
     # Rate limit the expensive multi-agent pipeline per caller
-    if os.getenv("DISABLE_LEGACY_API") == "1":
+    if os.getenv("DISABLE_LEGACY_API", "1") != "0":
         raise HTTPException(410, "Use the current assessment form.")
     rate_limit(request, ASSESSMENT_LIMITER,
                "Too many assessments. Please wait before running another evaluation.")
@@ -660,11 +671,14 @@ def _read_report(session_id: str, format: str, owner: dict):
         raise HTTPException(status_code=404, detail="Report not found")
 
     report_markdown = session_record.get("report_markdown") or ""
+    state = session_record.get("state") or {}
+    if (state.get("recommendation") or {}).get("version") == 2:
+        state["recommendation"] = pathways.refresh(state["recommendation"])
+        report_markdown = pathways.explain(state["recommendation"])["report"]
     if format in ("text", "raw", "markdown"):
         return PlainTextResponse(content=report_markdown, media_type="text/markdown",
                                  headers={"Cache-Control": "private, no-store"})
 
-    state = session_record.get("state") or {}
     recommendation = state.get("recommendation") or {
         "recommended_degree": session_record.get("recommended_degree", "Career Guidance Trajectory"),
         "career_stream": session_record.get("stream", "Class 12 Pathway"),
@@ -772,14 +786,13 @@ def mentor_chat(
                 reply = student_api.mentor_response(session, req.message)
                 sid = session["session_id"]
                 if req.remember:
-                    global_db.save_mentor_message(sid, token_email, "user", req.message)
-                    global_db.save_mentor_message(sid, token_email, "assistant", reply)
+                    global_db.save_exchange(sid, token_email, req.message, reply)
                 return {"response": reply, "has_assessment": True, "session_id": sid,
                         "agent_used": "Report guide", "sources": []}
             if not session:
                 return {"response": "Complete an assessment before asking about your options.",
                         "has_assessment": False, "sources": []}
-            if os.getenv("DISABLE_LEGACY_API") == "1":
+            if os.getenv("DISABLE_LEGACY_API", "1") != "0":
                 return {"response": "Retake the assessment to use the current report guide.",
                         "session_id": session["session_id"], "has_assessment": True, "sources": []}
             return run_career_mentor(
@@ -809,7 +822,8 @@ def get_mentor_history(
             detail="The user_email in your request does not match your logged-in account.",
         )
 
-    history = global_db.get_mentor_history(session_id=session_id, user_email=token_email, limit=30)
+    with authenticated_work(current_user["user_id"]):
+        history = global_db.get_mentor_history(session_id=session_id, user_email=token_email, limit=30)
     return {"history": history}
 
 
@@ -832,7 +846,8 @@ def clear_mentor_history(
             detail="The user_email in your request does not match your logged-in account.",
         )
 
-    success = global_db.clear_mentor_history(session_id=session_id, user_email=token_email)
+    with authenticated_work(current_user["user_id"]):
+        success = global_db.clear_mentor_history(session_id=session_id, user_email=token_email)
     return {"status": "cleared" if success else "failed"}
 
 

@@ -1,31 +1,17 @@
 import { readPreferences, savePreferences, essential, optional } from '../services/preferences';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
 import Button from '../components/common/Button';
-import MagneticButton from '../components/common/MagneticButton';
-import { Cookie, ShieldCheck, Check, AlertCircle, Save } from 'lucide-react';
-import gsap from 'gsap';
+import { Check, Save } from 'lucide-react';
 
 export default function CookiePreferencesPage() {
   const [preferences, setPreferences] = useState(readPreferences);
   const [saveError, setSaveError] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !containerRef.current) return;
-
-    gsap.fromTo(
-      containerRef.current,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }
-    );
-  }, []);
 
   const handleToggle = (category) => {
-    if (category === 'necessary') return; // strictly locked
+    if (category === 'necessary') return;
     setSavedSuccess(false);
     setPreferences((prev) => ({ ...prev, [category]: !prev[category] }));
   };
@@ -36,38 +22,31 @@ export default function CookiePreferencesPage() {
     setSavedSuccess(saved);
     if (saved) setPreferences(value);
   }
-  const handleSave = () => persist(preferences);
-  const handleAcceptAll = () => persist(optional);
-  const handleRejectOptional = () => persist(essential);
 
   const categories = [
     {
       id: 'necessary',
-      name: 'Essential Counseling Operations',
+      name: 'Essential storage',
       locked: true,
-      description:
-        'Mandatory for session persistence, multi-step assessment memory, authentication tokens, and CSRF protection. Cannot be disabled.',
+      description: 'Required for sign-in sessions, assessment drafts, and security tokens.',
     },
     {
       id: 'functional',
-      name: 'Functional & Display Preferences',
+      name: 'Display preferences',
       locked: false,
-      description:
-        'Remembers your stream filters, assessment drafts, and typography rendering preferences across sessions.',
+      description: 'Remembers theme and filter preferences across sessions.',
     },
     {
       id: 'analytics',
-      name: 'Curriculum Analytics & Latency Telemetry',
+      name: 'Optional analytics',
       locked: false,
-      description:
-        'Allow optional performance metrics.',
+      description: 'Allow optional performance metrics. Currently inactive.',
     },
     {
       id: 'marketing',
-      name: 'Outreach & Institution Communications',
+      name: 'Outreach',
       locked: false,
-      description:
-        'Allow optional outreach about scholarship and college updates.',
+      description: 'Allow optional updates about scholarships and colleges. Currently inactive.',
     },
   ];
 
@@ -75,64 +54,59 @@ export default function CookiePreferencesPage() {
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
       <Navbar />
 
-      <main ref={containerRef} className="flex-1 max-w-4xl w-full mx-auto px-6 py-14">
-        {/* Header */}
-        <div className="mb-10 pb-6 border-b border-borderMuted">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-borderMuted text-xs font-mono text-accent mb-4">
-            <Cookie className="w-3.5 h-3.5" />
-            <span>TELEMETRY PREFERENCE CENTER</span>
-          </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-textPrimary mb-3">
-            Cookie & Local Storage Preferences
+      <main className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-6 py-12 sm:py-14">
+        <div className="mb-8 pb-6 border-b border-borderMuted space-y-2">
+          <p className="text-[13px] font-semibold text-accent">Privacy</p>
+          <h1 className="text-[32px] font-semibold tracking-[-0.03em] text-textPrimary">
+            Cookie & storage preferences
           </h1>
-          <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-            We believe educational counseling platforms should be transparent. These choices are stored on this browser. Optional analytics and outreach services are currently inactive.
+          <p className="text-[15px] text-textSecondary leading-relaxed">
+            Choices are stored in this browser. Optional analytics and outreach services are currently inactive.
           </p>
         </div>
 
-        {/* Success Alert */}
-        {saveError && <p role="alert">Could not save. Check browser storage permissions.</p>}
+        {saveError && (
+          <p role="alert" className="mb-5 p-3.5 rounded-lg bg-danger-light border border-danger-border text-danger text-[13px]">
+            Could not save. Check browser storage permissions.
+          </p>
+        )}
         {savedSuccess && (
-          <div className="mb-8 p-4 rounded-xl bg-accent-light border border-accent/30 text-accent flex items-center gap-3 text-xs font-mono animate-fade-in">
-            <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>Your privacy preferences have been securely recorded.</span>
+          <div className="mb-6 p-3.5 rounded-lg bg-accent-light border border-accent/25 text-accent flex items-center gap-2 text-[13px] font-medium">
+            <Check className="w-4 h-4 stroke-[2]" />
+            <span>Your preferences have been saved.</span>
           </div>
         )}
 
-        {/* Category Cards */}
-        <div className="space-y-6 mb-10">
+        <div className="bg-surface border border-borderMuted rounded-xl divide-y divide-borderMuted overflow-hidden mb-8">
           {categories.map((cat) => {
             const isChecked = preferences[cat.id];
             return (
               <div
                 key={cat.id}
-                className="p-6 rounded-2xl bg-surface border border-borderMuted hover:border-accent/40 transition-colors duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+                className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1.5">
-                    <h3 className="font-serif text-xl text-textPrimary">
-                      {cat.name}
-                    </h3>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[16px] font-semibold text-textPrimary">{cat.name}</h3>
                     {cat.locked && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-background text-textMuted border border-borderMuted">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-secondary text-textMuted">
                         Required
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-textSecondary leading-relaxed">
+                  <p className="text-[13px] text-textSecondary leading-relaxed">
                     {cat.description}
                   </p>
                 </div>
 
-                {/* Elegant Toggle Control */}
-                <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     disabled={cat.locked}
                     onClick={() => handleToggle(cat.id)}
                     aria-label={`Toggle ${cat.name}`}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed ${
-                      isChecked ? 'bg-accent' : 'bg-stone-300'
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70 ${
+                      isChecked ? 'bg-accent' : 'bg-borderStrong'
                     }`}
                   >
                     <span
@@ -141,7 +115,7 @@ export default function CookiePreferencesPage() {
                       }`}
                     />
                   </button>
-                  <span className="text-xs font-mono uppercase text-textSecondary w-12 text-right">
+                  <span className="text-[12px] font-medium text-textSecondary w-7">
                     {isChecked ? 'On' : 'Off'}
                   </span>
                 </div>
@@ -150,33 +124,18 @@ export default function CookiePreferencesPage() {
           })}
         </div>
 
-        {/* Action Controls */}
-        <div className="pt-6 border-t border-borderMuted flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-            <button
-              onClick={handleAcceptAll}
-              className="px-5 py-2.5 rounded-full bg-surface hover:bg-surfaceLight text-textPrimary text-xs font-mono border border-borderMuted transition-all active:scale-95 cursor-pointer"
-            >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="secondary" size="md" onClick={() => persist(optional)}>
               Accept All
-            </button>
-            <button
-              onClick={handleRejectOptional}
-              className="px-5 py-2.5 rounded-full bg-transparent hover:bg-secondary text-textSecondary hover:text-textPrimary text-xs font-mono border border-borderMuted transition-all active:scale-95 cursor-pointer"
-            >
-              Reject Optional
-            </button>
-          </div>
-
-          <MagneticButton>
-            <Button
-              variant="primary"
-              size="md"
-              icon={Save}
-              onClick={handleSave}
-            >
-              Save Preferences
             </Button>
-          </MagneticButton>
+            <Button variant="ghost" size="md" onClick={() => persist(essential)}>
+              Reject Optional
+            </Button>
+          </div>
+          <Button variant="primary" size="md" icon={Save} onClick={() => persist(preferences)}>
+            Save Preferences
+          </Button>
         </div>
       </main>
 

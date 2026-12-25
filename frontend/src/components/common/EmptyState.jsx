@@ -2,14 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, BellOff, BookmarkX, SearchX, ArrowRight, RefreshCw } from 'lucide-react';
 import Button from './Button';
-import MagneticButton from './MagneticButton';
 
-/**
- * High-end empty state module with dedicated presets for assessments,
- * notifications, saved colleges, and search queries.
- */
 export default function EmptyState({
-  variant = 'assessments', // 'assessments' | 'notifications' | 'colleges' | 'search' | 'custom'
+  variant = 'assessments',
   title,
   description,
   actionText,
@@ -20,34 +15,31 @@ export default function EmptyState({
   const presets = {
     assessments: {
       icon: Compass,
-      defaultTitle: 'No advisory dossiers compiled yet.',
+      defaultTitle: 'No saved reports yet',
       defaultDesc:
-        'Complete the 8-step Class 12 evaluation to generate your personalized degree match, entrance examination timeline, and four-year curriculum runway.',
-      defaultActionText: 'Begin Advisory Assessment',
+        'Complete the 8-step assessment to see career directions matched to your answers.',
+      defaultActionText: 'Start assessment',
       defaultActionLink: '/assessment',
     },
     notifications: {
       icon: BellOff,
-      defaultTitle: 'No unread dispatches.',
-      defaultDesc:
-        'No notifications yet. Check official notices for current deadlines.',
-      defaultActionText: 'Explore Academic Streams',
+      defaultTitle: 'No notifications',
+      defaultDesc: 'Check official portals for current admission deadlines.',
+      defaultActionText: 'Browse streams',
       defaultActionLink: '/#streams',
     },
     colleges: {
       icon: BookmarkX,
-      defaultTitle: 'No institutions bookmarked.',
-      defaultDesc:
-        'During assessment reviews, bookmark target universities (IITs, NITs, Central Universities, Premier Private Institutions) to compare cutoffs side by side.',
-      defaultActionText: 'Browse Stream Disciplines',
+      defaultTitle: 'No institutions saved',
+      defaultDesc: 'Explore streams and verify course details with each institution.',
+      defaultActionText: 'Browse streams',
       defaultActionLink: '/#streams',
     },
     search: {
       icon: SearchX,
-      defaultTitle: 'No corresponding curriculum records found.',
-      defaultDesc:
-        'We could not locate universities or examinations matching your specific search query. Try broader keywords such as "B.Tech", "NEET", or "CUET".',
-      defaultActionText: 'Clear Search Query',
+      defaultTitle: 'No matching results',
+      defaultDesc: 'Try broader terms such as "B.Tech", "NEET", or "CUET".',
+      defaultActionText: 'Clear search',
       defaultActionLink: null,
     },
   };
@@ -60,33 +52,29 @@ export default function EmptyState({
   const displayActionLink = actionLink !== undefined ? actionLink : current.defaultActionLink;
 
   return (
-    <div className="w-full py-16 px-8 rounded-3xl border border-dashed border-borderMuted bg-secondary/40 flex flex-col items-center justify-center text-center">
-      <div className="w-14 h-14 rounded-2xl bg-surface border border-borderMuted flex items-center justify-center text-accent mb-4 shadow-xs">
-        <Icon className="w-7 h-7 stroke-[1.5]" />
+    <div className="w-full py-14 px-6 rounded-xl border border-dashed border-borderStrong bg-surface flex flex-col items-center justify-center text-center">
+      <div className="w-11 h-11 rounded-lg bg-secondary text-textSecondary flex items-center justify-center mb-4">
+        <Icon className="w-5 h-5 stroke-[1.75]" />
       </div>
 
-      <h3 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-2">
+      <h3 className="text-xl font-semibold text-textPrimary mb-2">
         {displayTitle}
       </h3>
 
-      <p className="text-xs sm:text-sm text-textSecondary max-w-md mb-6 leading-relaxed">
+      <p className="text-sm text-textSecondary max-w-md mb-6 leading-relaxed">
         {displayDesc}
       </p>
 
       {displayActionLink ? (
-        <MagneticButton>
-          <Link to={displayActionLink}>
-            <Button variant="primary" size="md" icon={ArrowRight}>
-              {displayActionText}
-            </Button>
-          </Link>
-        </MagneticButton>
-      ) : onAction ? (
-        <MagneticButton>
-          <Button variant="secondary" size="md" icon={RefreshCw} onClick={onAction}>
+        <Link to={displayActionLink}>
+          <Button variant="primary" size="md" icon={ArrowRight} iconPosition="right">
             {displayActionText}
           </Button>
-        </MagneticButton>
+        </Link>
+      ) : onAction ? (
+        <Button variant="secondary" size="md" icon={RefreshCw} onClick={onAction}>
+          {displayActionText}
+        </Button>
       ) : null}
     </div>
   );

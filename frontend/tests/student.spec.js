@@ -15,6 +15,8 @@ test('student journey with disposable data', async ({ page }, info) => {
   const next = () => click('Continue');
   await page.goto('/auth');
   await click('Register');
+  await expect(page.locator('input[type=email]')).toHaveCount(0);
+  await page.getByLabel(/I am 18 or older/).check();
   await page.getByPlaceholder('Enter your full name').fill('Synthetic Student');
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill(password);
@@ -37,10 +39,11 @@ test('student journey with disposable data', async ({ page }, info) => {
   await page.getByPlaceholder(/Chandigarh/).fill('Kochi');
   await next();
   await page.locator('main textarea').fill('Develop software');
-  await page.getByLabel(/I agree to save/).check();
+  await page.getByLabel(/agree to save/).check();
   await click('Generate Career Dossier');
   await expect(page.getByText('Directions to explore')).toBeVisible({timeout: 12000});
   await expect(page.getByText('9 / 9')).toBeVisible();
+  const reportUrl = page.url();
   await page.getByLabel('Open Report guide').click();
   await page.getByLabel('Save new messages to my account').check();
   await click('Why did this field fit?');
@@ -80,6 +83,11 @@ test('student journey with disposable data', async ({ page }, info) => {
   expect(exported.profile.email).toBe(email);
   expect(exported.reports).toHaveLength(1);
   expect(exported.mentor_history).toHaveLength(2);
+  await page.goto(reportUrl);
+  await click('Delete this report');
+  await click('Confirm report deletion');
+  await page.waitForURL('**/dashboard');
+  await page.goto('/settings');
   await click('Security & Password');
   const fields = page.locator('main input[type=password]');
   await fields.nth(0).fill(password);
@@ -119,4 +127,28 @@ test('public pages and signed-out routes', async ({ page }) => {
   await page.goto('/demo');
   await expect(page.getByText('Software development', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Activity completed')).toHaveCount(0);
+});
+
+test('private choices and costs work offline after catalogue load', async ({page, context}) => {
+  await page.addInitScript(() => localStorage.setItem('careerpilot_privacy_consent', 'essential'));
+  await page.goto('/explore');
+  const goal = page.getByLabel(/Which field/);
+  await expect(goal).toBeVisible();
+  const requests = [];
+  page.on('request', req => requests.push(req.url() + (req.postData() || '')));
+  await context.setOffline(true);
+  await goal.selectOption('Software development');
+  await page.getByLabel(/Which activity/).selectOption('Software development');
+  await page.getByLabel(/A subject/).selectOption('computer science');
+  await expect(page.getByRole('heading', {name:/9 \/ 9/})).toBeVisible();
+  for (const [key, value] of Object.entries({budget: '123456', fees: '124456', extras: '500'}))
+    await page.locator('input[name=' + key + ']').fill(value);
+  await page.getByText('Calculate privately').click();
+  await expect(page.getByText(/1,500 over budget/)).toBeVisible();
+  const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  expect(storage + requests.join('')).not.toMatch(/123456|software.?(%20)?development/i);
+  await page.getByText('Clear answers').click();
+  await expect(goal).toHaveValue('');
+  await expect(page.locator('input[name=budget]')).toHaveValue('');
+  await expect(page.getByText(/1,500 over budget/)).toHaveCount(0);
 });

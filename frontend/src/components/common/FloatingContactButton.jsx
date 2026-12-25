@@ -1,109 +1,192 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  MessageSquare,
-  Sparkles,
   X,
   Send,
-  RotateCcw,
   Trash2,
   Copy,
   Check,
   ExternalLink,
-  ShieldCheck,
-  ArrowRight,
-  GraduationCap,
   Compass,
-  Layers,
-  ChevronDown,
+  ArrowRight,
+  RotateCcw,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import gsap from 'gsap';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../../services/api';
+import { answerGuideQuery } from '../../services/guideEngine';
+import { getPageContext, isApprovedRoute } from '../../data/guideRegistry';
+import { PixelCompassMascot } from '../editorial/MangaIllustrations';
 
-export default function FloatingContactButton() {
+/**
+ * CareerPilot Guide — Persistent Intelligent Onboarding & Navigation Assistant.
+ *
+ * Hybrid architecture:
+ * - Guide mode (all pages): deterministic, offline-safe feature registry,
+ *   page-aware suggestions, validated internal navigation, and guided tour control.
+ *   Messages stay in React memory only.
+ * - Report mode (/report/:sessionId when signed in): connects to existing backend
+ *   /mentor/chat, /mentor/history, /mentor/starters with explicit save consent.
+ */
+export default function FloatingContactButton({
+  isOpenExternal,
+  setIsOpenExternal,
+  onStartTour,
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = isOpenExternal !== undefined ? isOpenExternal : internalOpen;
+  const setIsOpen = setIsOpenExternal || setInternalOpen;
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isLandingRoute = location.pathname === '/';
+  const isReportRoute = /^\/report\/([^/]+)$/.test(location.pathname);
+  const isAuthenticated = api.isAuthenticated();
+  const [pastHero, setPastHero] = useState(false);
+
+  useEffect(() => {
+    if (!isLandingRoute) {
+      setPastHero(true);
+      return;
+    }
+    const onScroll = () => {
+      setPastHero(window.scrollY > 240);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isLandingRoute]);
+
+  // Mode: 'report' on /report/:id when authenticated, otherwise 'guide'
+  const [mode, setMode] = useState(isReportRoute && isAuthenticated ? 'report' : 'guide');
+
+  // Guide mode state (strictly in-memory for privacy)
+  const pageCtx = getPageContext(location.pathname, isAuthenticated);
+  const [guideMessages, setGuideMessages] = useState([]);
+  const [guideInput, setGuideInput] = useState('');
+
+  // Report mentor mode state (reuses existing backend endpoints)
   const [remember, setRemember] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [clearError, setClearError] = useState('');
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [starters, setStarters] = useState([]);
   const [studentSession, setStudentSession] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
-  const [hasAssessment, setHasAssessment] = useState(true);
+  const [loadingReport, setLoadingReport] = useState(false);
 
-  const buttonRef = useRef(null);
-  const chatWindowRef = useRef(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
-  const navigate = useNavigate();
 
-  // Scroll messages to bottom smoothly
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  // Sync mode when entering/leaving a report page
   useEffect(() => {
-    if (isOpen) {
-      scrollToBottom();
+    if (isReportRoute && api.isAuthenticated()) {
+      setMode('report');
+    } else if (!isReportRoute) {
+      setMode('guide');
     }
-  }, [messages, isTyping, isOpen]);
+  }, [isReportRoute, location.pathname]);
 
-  // Load session info, conversation history, and starters when opened
+  // Seed initial in-memory welcome message when Guide opens
   useEffect(() => {
+    if (isOpen && mode === 'guide' && guideMessages.length === 0) {
+      setGuideMessages([
+        {
+          id: 'guide-welcome',
+          role: 'assistant',
+          text: pageCtx.greeting,
+          actions:
+            location.pathname === '/'
+              ? [{ type: 'tour', label: 'Take a Quick Tour' }]
+              : [],
+        },
+      ]);
+    }
+  }, [isOpen, mode, guideMessages.length, pageCtx.greeting, location.pathname]);
+
+  useEffect(() => {
+    if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+  }, [guideMessages, messages, isTyping, isOpen, mode]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 100);
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, setIsOpen]);
+
+  // Load authorized report context when in report mode
+  useEffect(() => {
+    if (!isOpen || mode !== 'report') return;
     let isMounted = true;
 
-    const initChat = async () => {
+    const initReportChat = async () => {
       const user = api.getCurrentUser();
-      const userEmail = user?.email ? user.email.toLowerCase().trim() : null;
-      if (!userEmail) return;
-      const reportId = window.location.pathname.match(/^\/report\/([^/]+)$/)?.[1];
+      if (!user?.email) return;
+      const reportId = location.pathname.match(/^\/report\/([^/]+)$/)?.[1];
+      setLoadingReport(true);
       let activeSession;
       try {
         if (reportId) {
           const report = await api.getReport(reportId);
-          activeSession = { session_id: report.session_id, recommended_degree: report.recommendation.recommended_degree };
+          activeSession = {
+            session_id: report.session_id,
+            recommended_degree: report.recommendation.recommended_degree,
+          };
         } else {
           const { recent_sessions } = await api.getRecentSessions();
           activeSession = recent_sessions?.[0];
         }
       } catch {
-        if (isMounted) setMessages([{ id: 'error', role: 'assistant', content: 'Could not load your report.' }]);
+        if (isMounted) {
+          setMessages([
+            {
+              id: 'error',
+              role: 'assistant',
+              content:
+                'Could not load your report right now. You can still switch to Website Guide for navigation help.',
+            },
+          ]);
+          setLoadingReport(false);
+        }
         return;
       }
+
       if (!isMounted) return;
       setStudentSession(activeSession);
-      setHasAssessment(!!activeSession);
-      const resolvedSessionId = activeSession?.session_id;
-      if (!resolvedSessionId) {
-        setMessages([{ id: 'empty', role: 'assistant', content: 'Complete an assessment to use the report guide.' }]);
+      const sid = activeSession?.session_id;
+      if (!sid) {
+        setMessages([
+          {
+            id: 'empty',
+            role: 'assistant',
+            content: 'Complete an assessment to ask questions about your saved report.',
+          },
+        ]);
+        setLoadingReport(false);
         return;
       }
 
-      // 2. Fetch starters
       try {
-        const starterRes = await api.getMentorStarters(
-          resolvedSessionId,
-          user?.email
-        );
-        if (isMounted && starterRes && starterRes.starters) {
-          setStarters(starterRes.starters);
-        }
+        const starterRes = await api.getMentorStarters(sid, user.email);
+        if (isMounted && starterRes?.starters) setStarters(starterRes.starters);
       } catch {}
 
-      // 3. Fetch conversation history
       try {
-        const historyRes = await api.getMentorHistory(
-          resolvedSessionId,
-          user?.email
-        );
+        const historyRes = await api.getMentorHistory(sid, user.email);
         if (!isMounted) return;
-        if (historyRes && Array.isArray(historyRes.history) && historyRes.history.length > 0) {
+        if (historyRes?.history?.length > 0) {
           setMessages(
             historyRes.history.map((m) => ({
               id: m.id,
               role: m.role,
               content: m.content,
-              agent_used: m.agent_used || 'Career Mentor',
+              agent_used: m.agent_used || 'Report guide',
               sources: m.sources || [],
               timestamp: m.created_at
                 ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -111,121 +194,117 @@ export default function FloatingContactButton() {
             }))
           );
         } else {
-          // Initialize greeting
-          if (activeSession) {
-            setMessages([
-              {
-                id: 'welcome',
-                role: 'assistant',
-                content: `Hello ${
-                  user?.name?.split(' ')[0] || activeSession.student_name?.split(' ')[0] || 'there'
-                }! Your latest direction is **${activeSession.recommended_degree}**. Ask why it matched, compare options or plan a project.`,
-                agent_used: 'Career Mentor',
-                sources: [],
-                timestamp: 'Just now',
-              },
-            ]);
-          } else {
-            setHasAssessment(false);
-            setMessages([
-              {
-                id: 'empty',
-                role: 'assistant',
-                content:
-                  "I'd love to help you choose the right career! Complete your 5-minute assessment first so I can give personalized guidance based on your marks, interests, and goals.",
-                agent_used: 'Career Mentor',
-                sources: [],
-                timestamp: 'Just now',
-              },
-            ]);
-          }
+          setMessages([
+            {
+              id: 'welcome',
+              role: 'assistant',
+              content: `Hello ${
+                user.name?.split(' ')[0] || 'there'
+              }. Your latest direction is **${activeSession.recommended_degree}**. Ask why it matched, compare options, or plan a project.`,
+              agent_used: 'Report guide',
+              sources: [],
+              timestamp: 'Just now',
+            },
+          ]);
         }
-      } catch (err) {
-        console.error('Failed to load history:');
-      }
+      } catch {}
+      if (isMounted) setLoadingReport(false);
     };
 
-    if (isOpen) {
-      initChat();
-    }
-
+    initReportChat();
     return () => {
       isMounted = false;
     };
-  }, [isOpen]);
+  }, [isOpen, mode, location.pathname]);
 
-  // Handle open / close animations
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !chatWindowRef.current) return;
-
-    let timer = null;
-    if (isOpen) {
-      gsap.fromTo(
-        chatWindowRef.current,
-        { opacity: 0, scale: 0.94, y: 20 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: 'back.out(1.4)' }
-      );
-      timer = setTimeout(() => inputRef.current?.focus(), 300);
+  // Execute validated action
+  const runAction = (action) => {
+    if (!action) return;
+    if (action.type === 'tour') {
+      setIsOpen(false);
+      onStartTour?.();
+      return;
     }
+    if (action.type === 'navigate' && isApprovedRoute(action.route)) {
+      if (action.route.startsWith('/#')) {
+        const hash = action.route.slice(1);
+        setIsOpen(false);
+        if (location.pathname !== '/') {
+          navigate(action.route);
+        } else {
+          document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      setIsOpen(false);
+      navigate(action.route);
+    }
+  };
 
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [isOpen]);
+  // Send in Guide mode (deterministic, instant, offline-safe)
+  const handleSendGuide = (rawText) => {
+    const text = (rawText !== undefined ? rawText : guideInput).trim();
+    if (!text) return;
+    const reply = answerGuideQuery(text, {
+      isAuthenticated: api.isAuthenticated(),
+      pathname: location.pathname,
+    });
+    setGuideMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: 'user', text },
+      { id: `a-${Date.now() + 1}`, role: 'assistant', text: reply.text, actions: reply.actions },
+    ]);
+    setGuideInput('');
+  };
 
-  const handleSendMessage = async (textToSend) => {
+  // Send in Report mentor mode (reuses existing backend /mentor/chat)
+  const handleSendReport = async (textToSend) => {
     const text = (textToSend || inputMessage).trim();
     if (!text || isTyping || !studentSession?.session_id) return;
 
     const user = api.getCurrentUser();
-    const sessionId = studentSession?.session_id;
-    if (!sessionId) return;
-
-    const newUserMsg = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, newUserMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: text,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
     setInputMessage('');
     setIsTyping(true);
 
     try {
-      const response = await api.sendMentorMessage(text, sessionId, user?.email, remember);
+      const response = await api.sendMentorMessage(
+        text,
+        studentSession.session_id,
+        user?.email,
+        remember
+      );
       if (response) {
-        if (response.has_assessment === false) {
-          setHasAssessment(false);
-        } else {
-          setHasAssessment(true);
-        }
-
-        const newAssistantMsg = {
-          id: `assistant-${Date.now()}`,
-          role: 'assistant',
-          content: response.response,
-          agent_used: response.agent_used || 'Career Mentor',
-          sources: response.sources || [],
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-
-        setMessages((prev) => [...prev, newAssistantMsg]);
-
-        if (response.starters && response.starters.length > 0) {
-          setStarters(response.starters);
-        }
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `assistant-${Date.now()}`,
+            role: 'assistant',
+            content: response.response,
+            agent_used: response.agent_used || 'Report guide',
+            sources: response.sources || [],
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
+        ]);
+        if (response.starters?.length > 0) setStarters(response.starters);
       }
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           role: 'assistant',
           content:
-            "I encountered a temporary connection issue. Please ensure the backend server is running, or ask me again.",
-          agent_used: 'Career Mentor',
+            'Unable to reach the server right now. Switch to Website Guide for offline navigation and help.',
+          agent_used: 'Report guide',
           sources: [],
           timestamp: 'Just now',
         },
@@ -235,24 +314,31 @@ export default function FloatingContactButton() {
     }
   };
 
-  const handleClearHistory = async () => {
-    const user = api.getCurrentUser();
-    const sessionId = studentSession?.session_id;
-    if (!sessionId) return;
+  const handleClear = async () => {
+    if (mode === 'guide') {
+      setGuideMessages([
+        { id: 'guide-reset', role: 'assistant', text: pageCtx.greeting, actions: [] },
+      ]);
+      return;
+    }
+    const sid = studentSession?.session_id;
+    if (!sid) return;
     try {
-      await api.clearMentorHistory(sessionId, user?.email);
+      setClearError('');
+      await api.clearMentorHistory(sid);
       setMessages([
         {
           id: 'cleared',
           role: 'assistant',
-          content:
-            "Conversation memory cleared. How can I help you today with your career trajectory?",
-          agent_used: 'Career Mentor',
+          content: 'Conversation cleared. Ask anything about your current report.',
+          agent_used: 'Report guide',
           sources: [],
           timestamp: 'Just now',
         },
       ]);
-    } catch {}
+    } catch {
+      setClearError('Could not confirm deletion. Please retry.');
+    }
   };
 
   const handleCopy = (id, text) => {
@@ -261,339 +347,409 @@ export default function FloatingContactButton() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const renderInlineStyles = (text) =>
+    text.split(/(\*\*.*?\*\*)/g).map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={i} className="font-semibold text-textPrimary">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        part
+      )
+    );
+
   const renderFormattedMarkdown = (content) => {
     if (!content) return null;
-    const lines = content.split('\n');
-
     return (
-      <div className="space-y-2 text-xs leading-relaxed">
-        {lines.map((line, idx) => {
+      <div className="space-y-1.5 text-[13px] leading-relaxed">
+        {content.split('\n').map((line, idx) => {
           const trimmed = line.trim();
           if (!trimmed) return <div key={idx} className="h-1" />;
-
-          // Headers ###
-          if (trimmed.startsWith('### ')) {
-            return (
-              <h5 key={idx} className="font-semibold text-textPrimary text-xs pt-1 border-b border-borderMuted/30 pb-0.5">
-                {trimmed.replace('### ', '')}
-              </h5>
-            );
-          }
-
-          // Headers ##
-          if (trimmed.startsWith('## ')) {
-            return (
-              <h4 key={idx} className="font-serif font-bold text-sm text-textPrimary pt-1">
-                {trimmed.replace('## ', '')}
-              </h4>
-            );
-          }
-
-          // Bullet point
-          if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-            const itemText = trimmed.replace(/^[-*]\s+/, '');
+          if (trimmed.startsWith('### '))
+            return <h5 key={idx} className="font-semibold text-textPrimary pt-1">{trimmed.slice(4)}</h5>;
+          if (trimmed.startsWith('## '))
+            return <h4 key={idx} className="font-semibold text-sm text-textPrimary pt-1">{trimmed.slice(3)}</h4>;
+          if (trimmed.startsWith('- ') || trimmed.startsWith('* '))
             return (
               <div key={idx} className="flex items-start gap-2 pl-1">
-                <span className="text-accent text-sm leading-none">•</span>
-                <span>{renderInlineStyles(itemText)}</span>
+                <span className="text-accent">•</span>
+                <span>{renderInlineStyles(trimmed.slice(2))}</span>
               </div>
             );
-          }
-
-          // Numbered item
-          if (/^\d+\.\s+/.test(trimmed)) {
-            const itemText = trimmed.replace(/^\d+\.\s+/, '');
-            const num = trimmed.match(/^\d+/)[0];
-            return (
-              <div key={idx} className="flex items-start gap-2 pl-1">
-                <span className="text-accent font-mono text-[11px] font-semibold">{num}.</span>
-                <span>{renderInlineStyles(itemText)}</span>
-              </div>
-            );
-          }
-
           return <p key={idx}>{renderInlineStyles(trimmed)}</p>;
         })}
       </div>
     );
   };
 
-  const renderInlineStyles = (text) => {
-    // Basic bold **text** parsing
-    const parts = text.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return (
-          <strong key={i} className="font-semibold text-textPrimary">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      }
-      return part;
-    });
-  };
+  const launcherAriaLabel = isReportRoute
+    ? 'Open Report guide'
+    : 'Open CareerPilot Guide';
+
+  const showLauncher = !isLandingRoute || pastHero || isOpen;
 
   return (
     <>
-      {/* Floating Bottom-Right Launcher Button */}
-      <div ref={buttonRef} className="fixed bottom-6 right-6 z-40 no-print">
-        <button
-          onClick={() => api.isAuthenticated() ? setIsOpen(!isOpen) : navigate('/login')}
-          data-cursor="Advisory"
-          aria-label="Open Report guide"
-          className={`group flex items-center gap-2.5 px-4 py-3 rounded-full shadow-luxury hover:shadow-2xl border transition-all duration-300 active:scale-95 cursor-pointer ${
-            isOpen
-              ? 'bg-accent text-white border-accent'
-              : 'bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white border-borderMuted/30'
-          }`}
-        >
-          <div className="w-5 h-5 flex items-center justify-center text-accent-light">
-            <Sparkles className="w-4 h-4 text-amber-300 stroke-[2] transition-transform duration-300 group-hover:rotate-12" />
-          </div>
-          <span className="text-xs font-mono font-medium tracking-wide max-w-0 overflow-hidden opacity-0 group-hover:max-w-xs group-hover:opacity-100 transition-all duration-300 ease-out whitespace-nowrap">
-            Report guide
-          </span>
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        </button>
-      </div>
+      {/* Persistent Compact Floating Launcher (waits until scrolled past hero on landing page) */}
+      {showLauncher && (
+        <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 no-print">
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label={launcherAriaLabel}
+            aria-expanded={isOpen}
+            className={`flex items-center gap-2 px-3 py-2 rounded-[2px] border-[1.5px] text-xs font-semibold shadow-panel-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 cursor-pointer min-h-[40px] ${
+              isOpen
+                ? 'bg-[#2448D8] text-white border-borderStrong'
+                : 'bg-surface hover:bg-secondary text-textPrimary border-borderStrong'
+            }`}
+          >
+            {isOpen ? (
+              <X className="w-4 h-4" />
+            ) : (
+              <PixelCompassMascot className="w-4 h-4 shrink-0" />
+            )}
+            <span className="hidden sm:inline">{isReportRoute ? 'Report guide' : 'CareerPilot Guide'}</span>
+            <span className="sm:hidden">{isReportRoute ? 'Report' : 'Guide'}</span>
+          </button>
+        </div>
+      )}
 
-      {/* Slide-Over Career Mentor Panel */}
+      {/* Assistant Panel (Desktop floating / Mobile responsive bottom sheet) */}
       {isOpen && (
         <div
-          ref={chatWindowRef}
-          data-lenis-prevent="true"
-          data-lenis-prevent-wheel="true"
-          data-lenis-prevent-touch="true"
-          onWheel={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
-          className="fixed inset-x-3 bottom-20 top-20 sm:inset-auto sm:bottom-24 sm:right-6 z-50 sm:w-[440px] sm:h-[620px] bg-surface/98 backdrop-blur-2xl border border-borderMuted rounded-3xl shadow-2xl flex flex-col overflow-hidden text-textPrimary animate-fade-in no-print"
+          role="dialog"
+          aria-label="CareerPilot Guide assistant"
+          className="fixed inset-x-2 bottom-16 sm:inset-auto sm:bottom-[4.5rem] sm:right-5 z-50 sm:w-[420px] max-h-[calc(100dvh-5.5rem)] h-[560px] bg-surface/95 backdrop-blur-md border-[1.5px] border-borderStrong rounded-[2px] shadow-panel-lg flex flex-col overflow-hidden text-textPrimary animate-panel-up no-print"
         >
-          {/* Panel Header */}
-          <div className="px-5 py-4 border-b border-borderMuted/80 bg-background/60 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-2xl bg-accent flex items-center justify-center text-white shadow-xs">
-                <Compass className="w-5 h-5 stroke-[2]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-serif text-base font-semibold leading-none text-textPrimary">
-                    Report guide
-                  </h4>
-                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-[9px] uppercase tracking-wider font-semibold">
-                    Report based
-                  </span>
-                </div>
-                <div className="text-[11px] font-mono text-textSecondary truncate max-w-[220px] mt-0.5">
-                  {studentSession
-                    ? `Advising: ${studentSession.recommended_degree}`
-                    : 'Class 12 Educational Guidance'}
+          {/* Header */}
+          <div className="px-4 py-3 border-b-[1.5px] border-borderStrong bg-surfaceLight flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PixelCompassMascot className="w-8 h-8 shrink-0" />
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold leading-tight text-textPrimary truncate font-sans">
+                  CareerPilot Guide
+                </h2>
+                <div className="text-xs font-mono text-textMuted truncate">
+                  {mode === 'report'
+                    ? studentSession?.recommended_degree || 'Saved report Q&A'
+                    : `${pageCtx.pageName} · Rules-based help`}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
-                onClick={handleClearHistory}
-                title="Clear conversation history"
-                className="p-2 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surface transition-colors cursor-pointer"
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onStartTour?.();
+                }}
+                title="Restart guided tour"
+                aria-label="Restart guided tour"
+                className="p-1.5 rounded-md text-textSecondary hover:text-textPrimary hover:bg-secondary transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear conversation"
+                aria-label="Clear conversation"
+                className="p-1.5 rounded-md text-textSecondary hover:text-textPrimary hover:bg-secondary transition-colors cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close Chat"
-                className="p-2 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surface transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-textSecondary hover:text-textPrimary hover:bg-secondary transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Chat Messages Body */}
-          <div
-            data-lenis-prevent="true"
-            data-lenis-prevent-wheel="true"
-            data-lenis-prevent-touch="true"
-            onWheel={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4"
-            style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
-          >
-            {messages.map((msg) => {
-              const isUser = msg.role === 'user';
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-                >
-                  {/* Agent attribution tag on mentor messages */}
-                  {!isUser && (
-                    <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] font-mono text-textSecondary">
-                      <Sparkles className="w-3 h-3 text-accent" />
-                      <span>{msg.agent_used || 'Career Mentor'}</span>
-                      <span className="text-borderMuted">•</span>
-                      <span>{msg.timestamp}</span>
-                    </div>
-                  )}
-
-                  <div
-                    className={`relative p-4 rounded-2xl max-w-[88%] text-xs leading-relaxed ${
-                      isUser
-                        ? 'bg-charcoal dark:bg-accent text-white rounded-br-xs shadow-xs'
-                        : 'bg-background border border-borderMuted text-textPrimary rounded-bl-xs shadow-xs'
-                    }`}
-                  >
-                    {isUser ? (
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
-                    ) : (
-                      renderFormattedMarkdown(msg.content)
-                    )}
-
-                    {/* Verified Search Sources pill (Pathway Agent transparency) */}
-                    {!isUser && msg.sources && msg.sources.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-borderMuted/60 text-[10px] font-mono text-textSecondary">
-                        <div className="flex items-center gap-1 text-accent font-semibold mb-1">
-                          <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-                          <span>Unverified search links</span>
-                        </div>
-                        <div className="space-y-1">
-                          {msg.sources.filter(s => /^https:\/\//i.test(s?.url)).map((s, sIdx) => (
-                            <a
-                              key={sIdx}
-                              href={s.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-1 hover:underline text-textPrimary truncate"
-                            >
-                              <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
-                              <span className="truncate">{s.title || s.url}</span>
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Copy button for mentor responses */}
-                    {!isUser && (
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          title="Copy text"
-                          className="p-1 rounded-md text-textSecondary hover:text-textPrimary hover:bg-surface/80 transition-all cursor-pointer"
-                        >
-                          {copiedId === msg.id ? (
-                            <Check className="w-3 h-3 text-emerald-500" />
-                          ) : (
-                            <Copy className="w-3 h-3" />
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {isUser && (
-                    <span className="text-[10px] font-mono text-textSecondary mt-1 px-1">
-                      {msg.timestamp}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Empty State Assessment Call to Action */}
-            {!hasAssessment && (
-              <div className="p-4 rounded-2xl bg-accent/10 border border-accent/25 text-center space-y-3 my-2">
-                <GraduationCap className="w-6 h-6 text-accent mx-auto" />
-                <p className="text-xs text-textPrimary font-medium">
-                  Take your personalized 5-minute career assessment to unlock accurate counselling.
-                </p>
-                <Link
-                  to="/assessment"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white rounded-full text-xs font-semibold shadow-xs transition-colors"
-                >
-                  <span>Start Free Assessment</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            )}
-
-            {/* Typing Indicator */}
-            {isTyping && (
-              <div className="flex flex-col items-start">
-                <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] font-mono text-accent">
-                  <Sparkles className="w-3 h-3 animate-spin" />
-                  <span>Checking your report...</span>
-                </div>
-                <div className="p-3.5 rounded-2xl rounded-bl-xs bg-background border border-borderMuted flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-accent animate-bounce" />
-                  <span className="w-2 h-2 rounded-full bg-accent animate-bounce [animation-delay:0.2s]" />
-                  <span className="w-2 h-2 rounded-full bg-accent animate-bounce [animation-delay:0.4s]" />
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Quick Starter Chips */}
-          {starters.length > 0 && !isTyping && (
-            <div
-              data-lenis-prevent="true"
-              onWheel={(e) => e.stopPropagation()}
-              className="px-4 py-2 border-t border-borderMuted/40 bg-background/40 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0"
-            >
-              <span className="text-[10px] font-mono uppercase tracking-wider text-textSecondary shrink-0">
-                Suggested:
-              </span>
-              {starters.slice(0, 4).map((starter, sIdx) => (
-                <button
-                  key={sIdx}
-                  onClick={() => handleSendMessage(starter)}
-                  className="px-2.5 py-1 rounded-full bg-surface hover:bg-secondary text-[11px] font-mono text-textPrimary border border-borderMuted whitespace-nowrap transition-colors cursor-pointer shrink-0 hover:border-accent/40"
-                >
-                  {starter}
-                </button>
-              ))}
+          {/* Optional Mode Switcher on Authorized Report Pages */}
+          {isReportRoute && isAuthenticated && (
+            <div className="px-3 py-2 border-b border-borderMuted bg-background flex gap-1 shrink-0 text-[12px]">
+              <button
+                type="button"
+                onClick={() => setMode('report')}
+                className={`flex-1 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                  mode === 'report'
+                    ? 'bg-accent text-white'
+                    : 'text-textSecondary hover:bg-secondary'
+                }`}
+              >
+                Report guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('guide')}
+                className={`flex-1 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                  mode === 'guide'
+                    ? 'bg-accent text-white'
+                    : 'text-textSecondary hover:bg-secondary'
+                }`}
+              >
+                Website guide
+              </button>
             </div>
           )}
 
-          {/* Input Box Footer */}
-          <div className="p-3 border-t border-borderMuted bg-background/90 shrink-0">
-            <label className="flex gap-2 text-xs mb-2">
-              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
-              Save new messages to my account
-            </label>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendMessage();
-              }}
-              className="flex items-center gap-2 bg-surface border border-borderMuted rounded-2xl px-3 py-1.5 focus-within:border-accent transition-colors"
-            >
-              <input
-                ref={inputRef} maxLength={2000}
-                type="text"
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Ask about your recommendation, roadmaps, or colleges..."
-                className="flex-1 bg-transparent text-xs text-textPrimary placeholder:text-textSecondary outline-none py-1.5"
-                disabled={isTyping}
-              />
-              <button
-                type="submit"
-                disabled={!studentSession || !inputMessage.trim() || isTyping}
-                aria-label="Send message"
-                className="p-2 rounded-xl bg-charcoal dark:bg-accent hover:bg-accent dark:hover:bg-accent-hover text-white disabled:opacity-40 transition-all active:scale-95 cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
-            <div className="flex items-center justify-between text-[9px] font-mono text-textSecondary px-1 pt-1.5">
-              <span>CareerPilot Report guide</span>
-              <span>Grounded in your assessment</span>
-            </div>
-          </div>
+          {/* Body */}
+          {mode === 'guide' ? (
+            <>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5">
+                {guideMessages.map((msg) => {
+                  const isUser = msg.role === 'user';
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col animate-fade-in ${
+                        isUser ? 'items-end' : 'items-start'
+                      }`}
+                    >
+                      <div
+                        className={`px-3.5 py-2.5 rounded-[2px] border-[1.5px] max-w-[90%] text-sm leading-relaxed ${
+                          isUser
+                            ? 'bg-[#2448D8] border-borderStrong text-white shadow-panel-sm'
+                            : 'bg-surfaceLight border-borderStrong text-textPrimary shadow-panel-sm'
+                        }`}
+                      >
+                        <p>{msg.text}</p>
+
+                        {!isUser && msg.actions?.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-borderMuted">
+                            {msg.actions.map((action, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => runAction(action)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface hover:bg-accent-light border border-borderMuted hover:border-accent/40 text-[12px] font-semibold text-accent transition-colors cursor-pointer"
+                              >
+                                <span>{action.label}</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Contextual Starters */}
+              <div className="px-3 py-2 border-t border-borderMuted bg-surfaceLight flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                {pageCtx.starters.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => handleSendGuide(s)}
+                    className="px-2.5 py-1.5 rounded-md bg-surface hover:bg-secondary border border-borderMuted text-[12px] text-textPrimary whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+
+              {/* Input */}
+              <div className="p-3 border-t border-borderMuted bg-surface shrink-0">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendGuide();
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    ref={inputRef}
+                    maxLength={500}
+                    type="text"
+                    value={guideInput}
+                    onChange={(e) => setGuideInput(e.target.value)}
+                    placeholder="Ask about streams, scoring, costs, or pages..."
+                    className="flex-1 bg-background border border-borderMuted focus:border-accent rounded-lg px-3 py-2 text-[13px] text-textPrimary placeholder:text-textMuted outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!guideInput.trim()}
+                    aria-label="Send message"
+                    className="p-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </form>
+                <div className="text-xs font-mono text-textMuted pt-1.5 px-0.5 flex justify-between">
+                  <span>General guidance · Not stored</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      onStartTour?.();
+                    }}
+                    className="text-accent font-medium hover:underline cursor-pointer"
+                  >
+                    Take tour
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5">
+                {loadingReport ? (
+                  <div className="space-y-3" role="status" aria-busy="true">
+                    <div className="skeleton-shimmer h-16 w-4/5 rounded-xl" aria-hidden="true" />
+                    <div className="skeleton-shimmer h-10 w-3/5 rounded-xl ml-auto" aria-hidden="true" />
+                    <span className="sr-only">Loading report guide...</span>
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const isUser = msg.role === 'user';
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col animate-fade-in ${
+                          isUser ? 'items-end' : 'items-start'
+                        }`}
+                      >
+                        <div className="text-[11px] text-textMuted mb-1 px-0.5">
+                          {!isUser && `${msg.agent_used || 'Report guide'} · `}
+                          <span className="tabular-nums">{msg.timestamp}</span>
+                        </div>
+                        <div
+                          className={`px-3.5 py-2.5 rounded-xl max-w-[90%] text-[13px] leading-relaxed ${
+                            isUser
+                              ? 'bg-accent text-white'
+                              : 'bg-surfaceLight border border-borderMuted text-textPrimary'
+                          }`}
+                        >
+                          {isUser ? (
+                            <p className="whitespace-pre-wrap">{msg.content}</p>
+                          ) : (
+                            renderFormattedMarkdown(msg.content)
+                          )}
+
+                          {!isUser && msg.sources?.length > 0 && (
+                            <div className="mt-2 pt-2 border-t border-borderMuted text-[12px] space-y-1">
+                              <div className="font-medium text-textPrimary">
+                                Unverified search links
+                              </div>
+                              {msg.sources
+                                .filter((s) => /^https:\/\//i.test(s?.url))
+                                .map((s, sIdx) => (
+                                  <a
+                                    key={sIdx}
+                                    href={s.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-1.5 hover:underline text-accent truncate"
+                                  >
+                                    <ExternalLink className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">{s.title || s.url}</span>
+                                  </a>
+                                ))}
+                            </div>
+                          )}
+
+                          {!isUser && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(msg.id, msg.content)}
+                              className="mt-2 inline-flex items-center gap-1 text-[11px] text-textMuted hover:text-textPrimary cursor-pointer"
+                            >
+                              {copiedId === msg.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-accent" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                {isTyping && (
+                  <div className="flex items-center gap-2 text-[12px] text-textSecondary">
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-borderStrong border-t-accent animate-spin" />
+                    <span>Checking your report...</span>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </div>
+
+              {starters.length > 0 && !isTyping && (
+                <div className="px-3 py-2 border-t border-borderMuted bg-surfaceLight flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                  {starters.slice(0, 4).map((starter, sIdx) => (
+                    <button
+                      key={sIdx}
+                      type="button"
+                      onClick={() => handleSendReport(starter)}
+                      className="px-2.5 py-1.5 rounded-md bg-surface hover:bg-secondary text-[12px] text-textPrimary border border-borderMuted whitespace-nowrap cursor-pointer shrink-0"
+                    >
+                      {starter}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="p-3 border-t border-borderMuted bg-surface shrink-0">
+                {clearError && (
+                  <p role="alert" className="text-[12px] text-danger mb-2">
+                    {clearError}
+                  </p>
+                )}
+                <label className="flex items-center gap-2 text-[12px] text-textSecondary mb-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                  />
+                  <span>Save new messages to my account</span>
+                </label>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendReport();
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    ref={inputRef}
+                    maxLength={2000}
+                    type="text"
+                    value={inputMessage}
+                    onChange={(e) => setInputMessage(e.target.value)}
+                    placeholder="Ask about your report..."
+                    className="flex-1 bg-background border border-borderMuted focus:border-accent rounded-lg px-3 py-2 text-[13px] text-textPrimary placeholder:text-textMuted outline-none"
+                    disabled={isTyping}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!studentSession || !inputMessage.trim() || isTyping}
+                    aria-label="Send message"
+                    className="p-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
         </div>
       )}
     </>

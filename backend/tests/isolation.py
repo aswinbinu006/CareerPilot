@@ -31,7 +31,7 @@ def isolated_backend():
         env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR", "PATH", "COMSPEC")
                if key in os.environ}
         env.update(CAREERPILOT_TESTING="1", DATABASE_PATH=str(root / "test.db"),
-                   OFFLINE_MODE="true", TEMP=str(root), TMP=str(root), TMPDIR=str(root))
+                   OFFLINE_MODE="true", DISABLE_LEGACY_API="0", TEMP=str(root), TMP=str(root), TMPDIR=str(root))
         stack.enter_context(patch.dict(os.environ, env, clear=True))
         settings = config.Settings(test_root=root, signing_key=secrets.token_urlsafe(48), offline=True)
         stack.enter_context(patch.object(config, "_test_settings", settings))

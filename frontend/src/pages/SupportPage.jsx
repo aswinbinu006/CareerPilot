@@ -1,43 +1,30 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
-import { HelpCircle, Mail, Phone, MessageSquare, ChevronDown, BookOpen, Compass, GraduationCap, FileCheck } from 'lucide-react';
-import gsap from 'gsap';
+import { ChevronDown, Compass, GraduationCap, FileCheck } from 'lucide-react';
 
 export default function SupportPage() {
-  const [openCard, setOpenCard] = useState(null);
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !containerRef.current) return;
-
-    gsap.fromTo(
-      containerRef.current,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }
-    );
-  }, []);
+  const [openCard, setOpenCard] = useState(0);
 
   const categories = [
     {
       id: 'assessment',
       icon: Compass,
-      title: 'Assessment & Stream Matching',
-      desc: 'A goal match adds four points, interest three and subject two. Each category counts once.',
+      title: 'Assessment & scoring',
+      desc: 'A goal match adds 4 points, an interest adds 3, and a subject adds 2. Each category counts once.',
       articles: [
         'Marks are separate from preference scores.',
-        'Retake your assessment to change the answers.',
-        'Try a project before committing to a direction.',
+        'Retake the assessment to compare different answers.',
+        'Try the suggested project before committing.',
       ],
     },
     {
       id: 'admissions',
       icon: GraduationCap,
-      title: 'University Cutoffs & State Quotas',
-      desc: 'Use the university bulletin for the exact admission year.',
+      title: 'Cutoffs & quotas',
+      desc: 'Check the university bulletin for the exact admission year.',
       articles: [
-        'Check that the course accepts your exam.',
+        'Confirm that the course accepts your exam.',
         'Verify domicile requirements separately.',
         'Exclude unconfirmed scholarships from your budget.',
       ],
@@ -45,8 +32,8 @@ export default function SupportPage() {
     {
       id: 'dossier',
       icon: FileCheck,
-      title: 'Dossier Storage & A4 Export',
-      desc: 'Saving reports, printing high-resolution summaries, and sharing with mentors.',
+      title: 'Reports & printing',
+      desc: 'Saving reports, exporting PDFs, and managing private links.',
       articles: [
         'Use Print and select Save as PDF.',
         'Sign back in to open recent reports.',
@@ -57,15 +44,15 @@ export default function SupportPage() {
 
   const popularFaqs = [
     {
-      q: 'Is CareerPilot official counseling or an advisory recommendation?',
-      a: 'This is an exploration tool. Admission decisions belong to the institutions and counselling authorities.',
+      q: 'Is CareerPilot official counseling or an exploration tool?',
+      a: 'This is an exploration tool. Admission decisions belong to the institutions and counseling authorities.',
     },
     {
-      q: 'How are family budgets mapped against college tuition fees?',
+      q: 'How are budgets compared with tuition fees?',
       a: 'Enter the annual costs from the institution in your report. The calculator subtracts confirmed aid and compares the result to your annual budget.',
     },
     {
-      q: 'Can I test parallel backup degrees in other streams?',
+      q: 'Can I compare options from other streams?',
       a: 'Retake the assessment with other interests and compare the suggested activities. Check each course prerequisite separately.',
     },
   ];
@@ -74,50 +61,45 @@ export default function SupportPage() {
     <div className="min-h-screen flex flex-col bg-background text-textPrimary">
       <Navbar />
 
-      <main ref={containerRef} className="flex-1 max-w-6xl w-full mx-auto px-6 py-14">
-        {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-borderMuted text-xs font-mono text-accent mb-4">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>ADVISORY SUPPORT KNOWLEDGE BASE</span>
-          </div>
-          <h1 className="font-serif text-4xl sm:text-5xl text-textPrimary mb-4">
-            How can our advisory board assist you?
+      <main className="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-6 py-12 sm:py-14 space-y-14">
+        <div className="max-w-2xl space-y-2.5">
+          <p className="text-[13px] font-semibold text-accent">Support</p>
+          <h1 className="text-[32px] sm:text-[42px] font-semibold tracking-[-0.03em] text-textPrimary leading-tight">
+            Help & documentation
           </h1>
-          <p className="text-sm sm:text-base text-textSecondary leading-relaxed">
-            Find guidance on your assessment, saved reports and cost calculations.
+          <p className="text-[15px] text-textSecondary leading-relaxed">
+            How scoring works, how to check official admissions notices, and how to save or export your report.
           </p>
         </div>
 
-        {/* Knowledge Categories */}
-        <div className="mb-16">
-          <h2 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-6">
-            Help Documentation by Topic
+        <section>
+          <h2 className="text-[20px] font-semibold text-textPrimary mb-5">
+            Topics
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {categories.map((cat) => {
               const Icon = cat.icon;
               return (
                 <div
                   key={cat.id}
-                  className="p-6 rounded-2xl bg-surface border border-borderMuted hover:border-accent/40 transition-all flex flex-col justify-between"
+                  className="p-6 rounded-xl bg-surface border border-borderMuted flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-9 h-9 rounded-lg bg-background border border-borderMuted flex items-center justify-center text-accent mb-4">
-                      <Icon className="w-5 h-5 stroke-[1.75]" />
-                    </div>
-                    <h3 className="font-serif text-xl text-textPrimary mb-2">
+                    <span className="w-9 h-9 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-4">
+                      <Icon className="w-4 h-4 stroke-[1.9]" />
+                    </span>
+                    <h3 className="text-[17px] font-semibold text-textPrimary mb-2">
                       {cat.title}
                     </h3>
-                    <p className="text-xs text-textSecondary leading-relaxed mb-4">
+                    <p className="text-[13px] text-textSecondary leading-relaxed mb-4">
                       {cat.desc}
                     </p>
                   </div>
-                  <ul className="space-y-2 text-xs font-mono text-accent border-t border-borderMuted/60 pt-4">
+                  <ul className="space-y-2 text-[13px] text-textPrimary border-t border-borderMuted pt-4">
                     {cat.articles.map((art, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span>&bull;</span>
-                        <span className="break-words">{art}</span>
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-accent mt-[1px]">•</span>
+                        <span>{art}</span>
                       </li>
                     ))}
                   </ul>
@@ -125,43 +107,48 @@ export default function SupportPage() {
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* Expandable Popular Questions */}
-        <div>
-          <h2 className="font-serif text-2xl sm:text-3xl text-textPrimary mb-6">
-            Frequently Referenced Solutions
+        <section>
+          <h2 className="text-[20px] font-semibold text-textPrimary mb-5">
+            Common questions
           </h2>
-          <div className="divide-y divide-borderMuted border-y border-borderMuted">
+          <div className="bg-surface border border-borderMuted rounded-xl divide-y divide-borderMuted px-6">
             {popularFaqs.map((faq, idx) => {
               const isOpen = openCard === idx;
               return (
                 <div key={idx} className="py-5">
                   <button
-                    onClick={() => setOpenCard(isOpen ? null : idx)}
+                    type="button"
+                    onClick={() => setOpenCard(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
                     className="w-full flex items-center justify-between text-left gap-4 cursor-pointer group"
                   >
-                    <span className="font-serif text-xl text-textPrimary group-hover:text-accent transition-colors">
+                    <span className="text-[16px] font-semibold text-textPrimary group-hover:text-accent transition-colors">
                       {faq.q}
                     </span>
-                    <div
-                      className={`w-7 h-7 rounded-full border border-borderMuted flex items-center justify-center text-textSecondary transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 bg-surface' : ''
+                    <ChevronDown
+                      className={`w-4 h-4 text-textMuted shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
                       }`}
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
+                    />
                   </button>
-                  {isOpen && (
-                    <p className="mt-3 text-sm text-textSecondary leading-relaxed pr-8 animate-fade-in">
-                      {faq.a}
-                    </p>
-                  )}
+                  <div
+                    className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isOpen ? 'grid-rows-[1fr] opacity-100 mt-3' : 'grid-rows-[0fr] opacity-0 mt-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="text-[14px] text-textSecondary leading-relaxed pr-8">
+                        {faq.a}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       </main>
 
       <Footer />

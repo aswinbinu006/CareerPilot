@@ -1,19 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Building2,
-  Award,
-  MapPin,
-  IndianRupee,
-  ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Layers,
-  Sparkles,
-  Info
-} from 'lucide-react';
+import { Award, MapPin, IndianRupee, ExternalLink, Info } from 'lucide-react';
 import { parseColleges } from '../../utils/pathwayParser';
 
-export default function CollegesList({ pathwayData, markdownContent = '', recommendation = null, stream = '' }) {
+export default function CollegesList({ pathwayData, markdownContent = '', recommendation = null }) {
   const [activeTab, setActiveTab] = useState('all');
 
   const { colleges, feeTiers, rawSources } = useMemo(() => {
@@ -24,127 +13,93 @@ export default function CollegesList({ pathwayData, markdownContent = '', recomm
     );
   }, [pathwayData, markdownContent, recommendation]);
 
-  // Tab filtering
+  const isGovtType = (type = '') => {
+    const t = type.toLowerCase();
+    return t.includes('govt') || t.includes('government') || t.includes('public');
+  };
+
+  const isPrivateType = (type = '') => {
+    const t = type.toLowerCase();
+    return t.includes('private') || t.includes('deemed');
+  };
+
   const filteredColleges = useMemo(() => {
-    if (activeTab === 'govt') {
-      return colleges.filter(
-        (c) =>
-          c.type.toLowerCase().includes('govt') ||
-          c.type.toLowerCase().includes('government') ||
-          c.type.toLowerCase().includes('public')
-      );
-    }
-    if (activeTab === 'private') {
-      return colleges.filter(
-        (c) =>
-          c.type.toLowerCase().includes('private') ||
-          c.type.toLowerCase().includes('deemed')
-      );
-    }
+    if (activeTab === 'govt') return colleges.filter((c) => isGovtType(c.type));
+    if (activeTab === 'private') return colleges.filter((c) => isPrivateType(c.type));
     return colleges;
   }, [colleges, activeTab]);
 
-  const govtCount = colleges.filter(
-    (c) =>
-      c.type.toLowerCase().includes('govt') ||
-      c.type.toLowerCase().includes('government') ||
-      c.type.toLowerCase().includes('public')
-  ).length;
-
-  const privateCount = colleges.filter(
-    (c) =>
-      c.type.toLowerCase().includes('private') ||
-      c.type.toLowerCase().includes('deemed')
-  ).length;
+  const govtCount = colleges.filter((c) => isGovtType(c.type)).length;
+  const privateCount = colleges.filter((c) => isPrivateType(c.type)).length;
 
   return (
-    <div className="w-full mb-12">
-      {/* Section Header */}
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-accent mb-2">
-        <Building2 className="w-3.5 h-3.5" />
-        <span>INSTITUTIONAL MAPPING & ACCREDITATION</span>
-      </div>
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <h3 className="font-serif text-2xl sm:text-3xl text-textPrimary">
-            Recommended Universities & Institutions
+    <section className="w-full space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-[12px] font-semibold text-accent">Institutions</p>
+          <h3 className="text-[22px] font-semibold tracking-[-0.02em] text-textPrimary">
+            Colleges and fee tiers
           </h3>
-          <p className="text-xs sm:text-sm text-textSecondary mt-1">
-            NIRF-ranked premier universities, autonomous institutes, and verified fee tiers.
+          <p className="text-[14px] text-textSecondary">
+            Confirm current tuition, rankings, and admission criteria directly with each institution.
           </p>
         </div>
 
-        {/* Filter Tabs */}
         {colleges.length > 2 && (
-          <div className="inline-flex p-1 bg-surface border border-borderMuted rounded-xl text-xs font-mono">
+          <div className="inline-flex p-1 bg-secondary border border-borderMuted rounded-lg text-[13px] font-medium self-start sm:self-end">
             <button
+              type="button"
               onClick={() => setActiveTab('all')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                activeTab === 'all'
-                  ? 'bg-accent text-white shadow-xs'
-                  : 'text-textSecondary hover:text-textPrimary'
+              className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                activeTab === 'all' ? 'bg-surface text-textPrimary shadow-subtle' : 'text-textSecondary hover:text-textPrimary'
               }`}
             >
               All ({colleges.length})
             </button>
             {govtCount > 0 && (
               <button
+                type="button"
                 onClick={() => setActiveTab('govt')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'govt'
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-textSecondary hover:text-textPrimary'
+                className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                  activeTab === 'govt' ? 'bg-surface text-textPrimary shadow-subtle' : 'text-textSecondary hover:text-textPrimary'
                 }`}
               >
-                Government ({govtCount})
+                Public ({govtCount})
               </button>
             )}
             {privateCount > 0 && (
               <button
+                type="button"
                 onClick={() => setActiveTab('private')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'private'
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-textSecondary hover:text-textPrimary'
+                className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                  activeTab === 'private' ? 'bg-surface text-textPrimary shadow-subtle' : 'text-textSecondary hover:text-textPrimary'
                 }`}
               >
-                Private / Deemed ({privateCount})
+                Private ({privateCount})
               </button>
             )}
           </div>
         )}
       </div>
 
-      {/* Fee Tiers Highlights Banner */}
       {feeTiers.length > 0 && (
-        <div className="p-5 mb-8 rounded-2xl bg-surface border border-borderMuted shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-textPrimary mb-3">
-            <IndianRupee className="w-4 h-4 text-accent" />
-            <span className="font-semibold">Tuition Fee Tiers & Budget Distribution</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="p-5 rounded-xl bg-surface border border-borderMuted space-y-3">
+          <div className="text-[13px] font-semibold text-textPrimary">Fee tier overview</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {feeTiers.map((tier, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-xl bg-background border border-borderMuted/80 flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-accent px-2 py-0.5 rounded bg-accent/10">
-                    {tier.range}
-                  </span>
-                  <span className="text-[10px] font-mono text-textMuted uppercase">Fee Bracket</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 mt-1">
+              <div key={idx} className="p-3.5 rounded-lg bg-surfaceLight border border-borderMuted space-y-2">
+                <span className="text-[13px] font-semibold text-accent tabular-nums">{tier.range}</span>
+                <div className="flex flex-wrap gap-1.5">
                   {tier.colleges.slice(0, 4).map((colName, cIdx) => (
                     <span
                       key={cIdx}
-                      className="text-[11px] px-2 py-0.5 rounded-md bg-surface text-textSecondary border border-borderMuted/60"
+                      className="text-[12px] px-2 py-0.5 rounded-md bg-surface text-textSecondary border border-borderMuted"
                     >
                       {colName}
                     </span>
                   ))}
                   {tier.colleges.length > 4 && (
-                    <span className="text-[10px] text-textMuted self-center px-1 font-mono">
+                    <span className="text-[12px] text-textMuted self-center">
                       +{tier.colleges.length - 4} more
                     </span>
                   )}
@@ -155,173 +110,118 @@ export default function CollegesList({ pathwayData, markdownContent = '', recomm
         </div>
       )}
 
-      {/* Structured College Cards Grid */}
       {filteredColleges.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredColleges.map((college, idx) => {
-            const isGovt =
-              college.type.toLowerCase().includes('govt') ||
-              college.type.toLowerCase().includes('government') ||
-              college.type.toLowerCase().includes('public');
-            const isDeemed = college.type.toLowerCase().includes('deemed');
-
-            return (
-              <div
-                key={idx}
-                data-cursor="College"
-                className="p-6 rounded-2xl bg-surface border border-borderMuted flex flex-col justify-between transition-all duration-300 hover:border-accent/60 hover:shadow-lg hover:-translate-y-1 group"
-              >
-                <div>
-                  {/* Card Header: Type Badge & Rank */}
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span
-                      className={`text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full border ${
-                        isGovt
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                          : isDeemed
-                          ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20'
-                          : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
-                      }`}
-                    >
-                      {college.type}
-                    </span>
-
-                    {college.rank && (
-                      <span className="text-[11px] font-mono text-accent bg-accent/10 px-2.5 py-0.5 rounded-full border border-accent/20 flex items-center gap-1 font-semibold">
-                        <Award className="w-3 h-3 text-accent" />
-                        {college.rank}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* College Name */}
-                  <h4 className="font-serif text-xl sm:text-2xl text-textPrimary group-hover:text-accent transition-colors duration-200 mb-4 leading-snug">
-                    {college.name}
-                  </h4>
-
-                  {/* Key Metadata Chips Grid */}
-                  <div className="grid grid-cols-2 gap-2.5 mb-4 text-xs font-sans">
-                    <div className="p-2.5 rounded-xl bg-background border border-borderMuted/70 flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
-                      <div className="overflow-hidden">
-                        <span className="block text-[10px] font-mono text-textMuted uppercase">Location</span>
-                        <span className="font-medium text-textPrimary truncate block">{college.location}</span>
-                      </div>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-background border border-borderMuted/70 flex items-center gap-2">
-                      <IndianRupee className="w-3.5 h-3.5 text-accent shrink-0" />
-                      <div className="overflow-hidden">
-                        <span className="block text-[10px] font-mono text-textMuted uppercase">Est. Tuition</span>
-                        <span className="font-medium text-textPrimary truncate block">{college.fee}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Structured Highlights & Key Points */}
-                  {college.points && college.points.length > 0 && (
-                    <div className="mb-4">
-                      <span className="text-[10px] font-mono text-accent uppercase tracking-wider block font-semibold mb-2">
-                        Advisory & Admissions Points
-                      </span>
-                      <ul className="space-y-2 text-xs text-textSecondary">
-                        {college.points.map((point, pIdx) => {
-                          const parts = point.split(':');
-                          const title = parts.length > 1 ? parts[0].trim() : '';
-                          const text = parts.length > 1 ? parts.slice(1).join(':').trim() : point;
-
-                          return (
-                            <li
-                              key={pIdx}
-                              className="flex items-start gap-2.5 leading-relaxed bg-background/60 p-2.5 rounded-xl border border-borderMuted/60"
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                              <div>
-                                {title && (
-                                  <span className="font-semibold text-textPrimary font-sans mr-1">
-                                    {title}:
-                                  </span>
-                                )}
-                                <span>{text}</span>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Proper Explanation Box */}
-                  {college.explanation && (
-                    <div className="p-3.5 rounded-xl bg-accent-light/50 border border-accent/20 text-xs text-textSecondary mb-4 leading-relaxed">
-                      <span className="font-semibold text-accent block mb-1 font-mono text-[10px] uppercase tracking-wider">
-                        Institutional Assessment Verdict:
-                      </span>
-                      {college.explanation}
-                    </div>
-                  )}
-                </div>
-
-                {/* Footer Action */}
-                <div className="pt-4 mt-2 border-t border-borderMuted/60 flex items-center justify-between text-xs font-mono">
-                  <span className="text-textMuted text-[11px] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    Verified Institution
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredColleges.map((college, idx) => (
+            <div
+              key={idx}
+              className="p-5 rounded-xl bg-surface border border-borderMuted flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="px-2 py-0.5 rounded-md bg-secondary text-textSecondary font-medium">
+                    {college.type}
                   </span>
-
-                  {college.url && (
-                    <a
-                      href={college.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent hover:underline inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
-                    >
-                      <span>Institutional Profile</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                  {college.rank && (
+                    <span className="inline-flex items-center gap-1 font-medium text-accent">
+                      <Award className="w-3.5 h-3.5" />
+                      {college.rank}
+                    </span>
                   )}
                 </div>
+
+                <h4 className="text-[18px] font-semibold text-textPrimary leading-snug">
+                  {college.name}
+                </h4>
+
+                <div className="grid grid-cols-2 gap-2.5 text-[13px]">
+                  <div className="p-2.5 rounded-lg bg-surfaceLight border border-borderMuted flex items-center gap-2 min-w-0">
+                    <MapPin className="w-3.5 h-3.5 text-textMuted shrink-0" />
+                    <div className="min-w-0">
+                      <span className="block text-[11px] text-textMuted">Location</span>
+                      <span className="font-medium text-textPrimary truncate block">{college.location}</span>
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-surfaceLight border border-borderMuted flex items-center gap-2 min-w-0">
+                    <IndianRupee className="w-3.5 h-3.5 text-textMuted shrink-0" />
+                    <div className="min-w-0">
+                      <span className="block text-[11px] text-textMuted">Est. tuition</span>
+                      <span className="font-medium text-textPrimary truncate block tabular-nums">{college.fee}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {college.points && college.points.length > 0 && (
+                  <ul className="space-y-1.5 text-[13px] text-textSecondary">
+                    {college.points.map((point, pIdx) => {
+                      const parts = point.split(':');
+                      const title = parts.length > 1 ? parts[0].trim() : '';
+                      const text = parts.length > 1 ? parts.slice(1).join(':').trim() : point;
+                      return (
+                        <li key={pIdx} className="flex items-start gap-2 leading-relaxed">
+                          <span className="w-1 h-1 rounded-full bg-accent mt-2 shrink-0" />
+                          <span>
+                            {title && <strong className="text-textPrimary font-medium mr-1">{title}:</strong>}
+                            {text}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {college.explanation && (
+                  <p className="p-3 rounded-lg bg-accent-light border border-accent/20 text-[13px] text-textSecondary leading-relaxed">
+                    {college.explanation}
+                  </p>
+                )}
               </div>
-            );
-          })}
+
+              {college.url && (
+                <div className="pt-3 border-t border-borderMuted flex items-center justify-end text-[13px]">
+                  <a
+                    href={college.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                  >
+                    <span>Institution website</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="p-8 rounded-2xl bg-surface/60 border border-dashed border-borderMuted text-center">
-          <div className="w-10 h-10 rounded-full bg-secondary mx-auto flex items-center justify-center text-accent mb-3">
-            <Info className="w-5 h-5" />
-          </div>
-          <p className="font-serif text-lg text-textPrimary mb-1">
-            No specific institutions matched the selected filter.
+        <div className="p-8 rounded-xl bg-surface border border-dashed border-borderStrong text-center space-y-2">
+          <Info className="w-5 h-5 text-textMuted mx-auto" />
+          <p className="text-[15px] font-semibold text-textPrimary">
+            No institutions matched this filter.
           </p>
-          <p className="text-xs text-textSecondary max-w-md mx-auto">
-            Please switch back to &ldquo;All&rdquo; or review the NIRF accreditation details in the consultation dossier.
+          <p className="text-[13px] text-textSecondary">
+            Switch back to All to see available reference entries.
           </p>
         </div>
       )}
 
-      {/* Research Citations Footer */}
       {rawSources.length > 0 && (
-        <div className="mt-8 p-4 rounded-xl bg-background border border-borderMuted text-xs text-textMuted flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-accent" />
-            <span>Grounded via Official Apex Admissions & NIRF Portals</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {rawSources.map((s, idx) => (
-              <a
-                key={idx}
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent hover:underline flex items-center gap-1"
-              >
-                <span>{s.title || `Resource 0${idx + 1}`}</span>
-                <ExternalLink className="w-2.5 h-2.5" />
-              </a>
-            ))}
-          </div>
+        <div className="p-4 rounded-lg bg-surfaceLight border border-borderMuted text-[13px] text-textSecondary flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="font-medium text-textPrimary">Reference links:</span>
+          {rawSources.map((s, idx) => (
+            <a
+              key={idx}
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline inline-flex items-center gap-1"
+            >
+              <span>{s.title || `Source ${idx + 1}`}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
